@@ -84,6 +84,200 @@ if ("IntersectionObserver" in window) {
   reveals.forEach((el) => el.classList.add("is-in"));
 }
 
+// ---------- Our work: one card per theatre, tap it to step through all of its photos ----------
+// To add a theatre: run scripts/work-photos.sh with its number and photos, then add an entry here.
+// The first photo is the cover. Each id is a file pair in public/work/: <id>-800.jpg and <id>-1600.jpg.
+const PROJECTS = [
+  {
+    photos: [
+      ["p1-1", "A large fixed-frame screen above a wooden media console, with fabric acoustic wall panels and recliners"],
+      ["p1-2", "Four leather recliners on a carpeted riser, with fabric acoustic wall panels and a lit ceiling cove"],
+      ["p1-3", "The same seating with the lights dimmed and the projector on the back wall"],
+      ["p1-4", "The back wall: fabric acoustic panels, a panelled door and a lit ceiling cove"],
+    ],
+  },
+  {
+    photos: [
+      ["p2-1", "Two cream daybeds in front of four recliners, in a room of charcoal fabric walls traced with lines of light"],
+      ["p2-2", "The screen wall: a fixed-frame screen between floorstanding speakers, with the receiver in a low console"],
+      ["p2-3", "Four cream recliners along the back wall, with surround speakers set into the charcoal fabric walls"],
+      ["p2-4", "The full room from the front, daybeds and recliners under a ceiling-mounted projector"],
+      ["p2-5", "The daybeds up close, with the surround speakers and lit lines behind them"],
+    ],
+  },
+  {
+    photos: [
+      ["p3-1", "Plum fabric walls and ceiling traced with lines of light, leading to the screen wall"],
+      ["p3-2", "The screen wall: a fixed-frame screen above a wooden console, with a concealed door beside it"],
+      ["p3-3", "Two tiered seating risers with warm step lighting, looking towards the back of the room"],
+      ["p3-4", "The room from the risers, with the screen, console and subwoofer at the front"],
+    ],
+  },
+  {
+    photos: [
+      ["p4-1", "Black fabric walls framed by receding lines of light, leading to a fixed-frame screen and wooden console"],
+      ["p4-2", "Two rows of recliners on a carpeted riser, seen from the screen, with the projector above"],
+      ["p4-3", "The screen wall: a large fixed-frame screen above a wooden console holding the receiver"],
+    ],
+  },
+  {
+    photos: [
+      ["p5-1", "Crimson fabric walls and ceiling traced with lines of light, from the riser to the screen"],
+      ["p5-2", "The screen wall: a fixed-frame screen above a stone-finish console, framed by lines of light"],
+      ["p5-3", "The view from the top of the riser down to the screen"],
+      ["p5-4", "The back of the room: a carpeted two-step riser in front of a dark panelled wall"],
+    ],
+  },
+];
+
+(function gallery() {
+  const list = document.getElementById("projects");
+  const box = document.getElementById("lightbox");
+  if (!list || !box) return;
+  const img = box.querySelector("img");
+  const count = document.getElementById("lightbox-count");
+  const src = (id, w) => `/work/${id}-${w}.jpg`;
+  let project = null;
+  let at = 0;
+
+  function showPhoto(i) {
+    const n = project.photos.length;
+    at = (i + n) % n;
+    const [id, alt] = project.photos[at];
+    img.src = src(id, 1600);
+    img.alt = alt;
+    count.textContent = `${at + 1} / ${n}`;
+    new Image().src = src(project.photos[(at + 1) % n][0], 1600); // have the next one ready
+  }
+
+  function open(p) {
+    project = p;
+    box.classList.toggle("is-single", p.photos.length < 2);
+    showPhoto(0);
+    if (typeof box.showModal === "function") box.showModal();
+    else window.open(src(p.photos[0][0], 1600), "_blank"); // very old browsers
+  }
+
+  function makeCard(p, copy, i) {
+    const [coverId, coverAlt] = p.photos[0];
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "project";
+    card.setAttribute("aria-label", `Theatre ${i + 1}: view all ${p.photos.length} photos`);
+    if (copy) { // the repeats that make the strip endless: hidden from screen readers and the Tab key
+      card.setAttribute("aria-hidden", "true");
+      card.tabIndex = -1;
+    }
+    card.innerHTML = `
+      <span class="project-cover">
+        <img src="${src(coverId, 800)}" width="800" height="600" loading="${copy ? "lazy" : "eager"}" decoding="async" alt="${copy ? "" : coverAlt}" />
+        <span class="project-count">${p.photos.length} photos <span aria-hidden="true">→</span></span>
+      </span>`;
+    card.addEventListener("click", () => open(p));
+    return card;
+  }
+
+  // ---- the endless strip ----
+  // The theatres are laid out several times in a row. The strip scrolls itself slowly to the left, and when it
+  // has moved one full set it jumps back by exactly one set, which looks identical, so it never ends.
+  // People can also swipe or scroll it themselves; hovering, touching or focusing it pauses the drift.
+  const strip = document.getElementById("projects-marquee");
+  const SPEED = 28; // px per second
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let setWidth = 0;
+  let pos = 0;
+  let expected = 0;
+  let hold = 0; // paused until this time (ms)
+  let hovering = false;
+  let visible = false;
+
+  function build() {
+    list.replaceChildren();
+    PROJECTS.forEach((p, i) => list.append(makeCard(p, false, i)));
+    const oneSet = list.scrollWidth + parseFloat(getComputedStyle(list).columnGap || 0);
+    const copies = 2 + Math.ceil(strip.clientWidth / Math.max(oneSet, 1));
+    for (let c = 0; c < copies; c++) PROJECTS.forEach((p, i) => list.append(makeCard(p, true, i)));
+    measure();
+    // start one set in (so it can be swiped either way), with the first theatre lined up under the heading
+    // instead of hidden in the faded left edge
+    const head = document.querySelector("#work .section-head");
+    const inset = head ? head.getBoundingClientRect().left - strip.getBoundingClientRect().left : 0;
+    const startCard = list.children[PROJECTS.length].getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+    pos = startCard - Math.max(inset, 0);
+    place();
+  }
+  // the width of one full set, read from the layout (it changes once fonts load and when the screen resizes)
+  function measure() { setWidth = list.children[PROJECTS.length].offsetLeft - list.children[0].offsetLeft; }
+  function place() {
+    measure();
+    if (pos >= setWidth * 2) pos -= setWidth;
+    if (pos < setWidth) pos += setWidth;
+    strip.scrollLeft = pos;
+    expected = strip.scrollLeft;
+  }
+
+  let last = 0;
+  function tick(now) {
+    const dt = last ? Math.min(now - last, 100) / 1000 : 0;
+    last = now;
+    if (visible && !hovering && now > hold && !box.open) {
+      pos += SPEED * dt;
+      place();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  strip.addEventListener("scroll", () => { // moved by a finger, trackpad or keyboard, not by us
+    if (Math.abs(strip.scrollLeft - expected) < 2) return;
+    pos = strip.scrollLeft;
+    hold = performance.now() + 2500;
+    if (pos >= setWidth * 2 || pos < setWidth) place();
+    else expected = strip.scrollLeft;
+  }, { passive: true });
+  const pause = () => { hold = performance.now() + 2500; };
+  strip.addEventListener("pointerdown", pause);
+  strip.addEventListener("touchstart", pause, { passive: true });
+  strip.addEventListener("wheel", pause, { passive: true });
+  strip.addEventListener("mouseenter", () => { hovering = true; });
+  strip.addEventListener("mouseleave", () => { hovering = false; });
+  strip.addEventListener("focusin", () => { hovering = true; });
+  strip.addEventListener("focusout", () => { hovering = false; pos = strip.scrollLeft; });
+
+  build();
+  let resizeTimer;
+  let builtFor = window.innerWidth;
+  window.addEventListener("resize", () => { // phones fire this when the address bar slides; only a new width matters
+    if (window.innerWidth === builtFor) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { builtFor = window.innerWidth; build(); }, 200);
+  });
+  // only drift while the strip is properly on screen, and wait 1.5 s after it arrives so the first theatre is seen
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !visible) hold = Math.max(hold, performance.now() + 1500);
+      visible = e.isIntersecting;
+    }, { threshold: 0.6 }).observe(strip);
+  } else visible = true;
+  if (!reduce) requestAnimationFrame(tick);
+
+  box.querySelector(".lightbox-prev").addEventListener("click", () => showPhoto(at - 1));
+  box.querySelector(".lightbox-next").addEventListener("click", () => showPhoto(at + 1));
+  box.querySelector(".lightbox-close").addEventListener("click", () => box.close());
+  box.addEventListener("click", (e) => { if (e.target === box) box.close(); }); // tap outside the photo
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") showPhoto(at - 1);
+    if (e.key === "ArrowRight") showPhoto(at + 1);
+  });
+  let x0 = null; // swipe on phones
+  box.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) showPhoto(at + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+})();
+
 // ---------- Layout planner ----------
 // Top view of the room, 600 x 460: screen along the top, projector at the back. Positions follow
 // Dolby's layouts. Tap anything to see the exact model in that package; "Hear it move" plays a
