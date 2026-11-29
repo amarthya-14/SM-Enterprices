@@ -152,6 +152,121 @@ export function playIntroSound() {
   };
 }
 
+// "Hear it move" in the room layouts. `events` is [{ at, kind, pan, spread }]:
+//   ear     a soft bell from one speaker, panned to where it sits (notes rise as it goes round)
+//   height  an airy shimmer from the ceiling
+//   sub     a low swell, with a little upper harmonic so phone and laptop speakers can carry it
+// Returns stop(), which fades it out.
+export function playSpatialDemo(events) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return () => {};
+  const ctx = new AudioCtx();
+  ctx.resume?.();
+  const t0 = ctx.currentTime + 0.05;
+
+  const master = ctx.createGain();
+  master.gain.value = 0.8;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16;
+  comp.ratio.value = 3;
+  master.connect(comp).connect(ctx.destination);
+  const reverb = ctx.createConvolver();
+  reverb.buffer = roomImpulse(ctx, 2.2, 3);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.22;
+  reverb.connect(wet).connect(master);
+
+  const out = (pan) => { // a panned bus that also feeds the room reverb
+    const g = ctx.createGain();
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      p.connect(master);
+      p.connect(reverb);
+    } else { g.connect(master); g.connect(reverb); }
+    return g;
+  };
+
+  const NOTES = [440, 493.9, 554.4, 659.3, 740, 880, 987.8, 1108.7]; // A major pentatonic, rising
+  const air = noiseBuffer(ctx, 1.5);
+  let n = 0;
+  let last = t0;
+
+  events.forEach((e) => {
+    const at = t0 + e.at;
+    last = Math.max(last, at);
+    if (e.kind === "ear") {
+      const f = NOTES[n++ % NOTES.length];
+      const bus = out(e.pan);
+      [[f, 0.22], [f * 2.01, 0.06], [f * 3.02, 0.02]].forEach(([freq, level]) => {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = freq;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0, at);
+        env.gain.linearRampToValueAtTime(level, at + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0005, at + 1.1);
+        o.connect(env).connect(bus);
+        o.start(at);
+        o.stop(at + 1.2);
+      });
+    } else if (e.kind === "height") {
+      const bus = out(e.spread ? 0 : e.pan);
+      const src = ctx.createBufferSource();
+      src.buffer = air;
+      const hp = ctx.createBiquadFilter();
+      hp.type = "bandpass";
+      hp.Q.value = 0.9;
+      hp.frequency.setValueAtTime(1800, at);
+      hp.frequency.exponentialRampToValueAtTime(5200, at + 0.6);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, at);
+      env.gain.linearRampToValueAtTime(0.5, at + 0.18);
+      env.gain.exponentialRampToValueAtTime(0.001, at + 0.9);
+      src.connect(hp).connect(env).connect(bus);
+      src.start(at, Math.random() * 0.4);
+      src.stop(at + 1);
+      const o = ctx.createOscillator();
+      o.frequency.value = 1760;
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0, at);
+      og.gain.linearRampToValueAtTime(0.05, at + 0.05);
+      og.gain.exponentialRampToValueAtTime(0.0005, at + 1.3);
+      o.connect(og).connect(bus);
+      o.start(at);
+      o.stop(at + 1.4);
+    } else if (e.kind === "sub") {
+      const bus = out(0);
+      [[1, 0.9], [2, 0.18]].forEach(([mult, level]) => {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(62 * mult, at);
+        o.frequency.exponentialRampToValueAtTime(36 * mult, at + 1.6);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0, at);
+        env.gain.linearRampToValueAtTime(level, at + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.001, at + 2);
+        o.connect(env).connect(bus);
+        o.start(at);
+        o.stop(at + 2.1);
+      });
+    }
+  });
+
+  const closeAt = (last - ctx.currentTime + 3) * 1000;
+  const timer = setTimeout(() => ctx.close().catch(() => {}), closeAt);
+
+  return function stop() {
+    clearTimeout(timer);
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(0, now + 0.25);
+    setTimeout(() => ctx.close().catch(() => {}), 400);
+  };
+}
+
 function noiseBuffer(ctx, seconds) {
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
   const data = buf.getChannelData(0);

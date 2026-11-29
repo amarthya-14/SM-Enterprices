@@ -29,7 +29,9 @@
       "addressRegion": "Andhra Pradesh",
       "postalCode": "524002",
       "addressCountry": "IN"
-    }
+    },
+    "geo": { "@type": "GeoCoordinates", "latitude": 14.461613, "longitude": 79.993628 },
+    "hasMap": "https://maps.app.goo.gl/rwcLEtGRwbTuLmat7"
   }
   </script>
 </head>
@@ -140,7 +142,7 @@
     <section class="brands" aria-label="Brands we install">
       <p class="eyebrow">Brands we design with</p>
       <ul class="brand-list">
-        <li>M&amp;K Sound</li><li>Marantz</li><li>Sony</li><li>Klipsch</li><li>Denon</li><li>Polk Audio</li><li>BenQ</li><li>Optoma</li>
+        <li>Ascendo</li><li>M&amp;K Sound</li><li>Marantz</li><li>Sony</li><li>SpeakerCraft</li><li>Klipsch</li><li>Denon</li><li>Polk Audio</li><li>BenQ</li><li>Optoma</li>
       </ul>
     </section>
 
@@ -150,6 +152,10 @@
         <p class="eyebrow">Packages</p>
         <h2 class="section-title">Three ways to bring the cinema home</h2>
         <p class="section-lede">Every package is true 7-channel surround with Dolby Atmos, designed for your room, installed with concealed wiring and calibrated by us before handover.</p>
+        <p class="price-note" role="note">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" /><path d="M10 9v5" /><circle class="i-dot" cx="10" cy="6.2" r="0.9" /></svg>
+          <span><strong>Acoustic treatment is not included</strong> in these prices. It is quoted separately, after we see your room.</span>
+        </p>
       </div>
 
       <div class="packages">
@@ -161,17 +167,15 @@
             <div class="chips"><span class="chip chip-gold">7.1.2 Dolby Atmos</span><span class="chip">Klipsch · Polk Audio</span></div>
           </header>
           <dl class="spec">
-            <div><dt>Front</dt><dd>Klipsch R-800-F <small>floorstanding pair</small></dd></div>
-            <div><dt>Centre</dt><dd>Klipsch R-52C</dd></div>
-            <div><dt>Side</dt><dd>Klipsch R-51M <small>surround pair</small></dd></div>
-            <div><dt>Rear</dt><dd>Klipsch R-40-M <small>surround pair</small></dd></div>
-            <div><dt>Ceiling</dt><dd>Polk Audio RC85i <small>in-ceiling pair</small></dd></div>
+            <div><dt>Front</dt><dd>Klipsch <span class="nw">R-800-F ×2</span> + <span class="nw">R-52C</span> <small>floorstanding pair &amp; centre</small></dd></div>
+            <div><dt>Surround</dt><dd>Klipsch <span class="nw">R-51M ×2</span> + <span class="nw">R-40-M ×2</span> <small>side &amp; rear</small></dd></div>
+            <div><dt>Ceiling</dt><dd>Polk Audio RC85i ×2 <small>in-ceiling</small></dd></div>
             <div><dt>Subwoofer</dt><dd>Klipsch R-121SW <small>12″</small></dd></div>
             <div><dt>Receiver</dt><dd>Denon AVR-X3800H <small>9.4 ch · 8K</small></dd></div>
             <div><dt>Projector</dt><dd>BenQ TK700 <small>4K</small></dd></div>
             <div><dt>Screen</dt><dd>120″ fixed frame</dd></div>
           </dl>
-          <p class="fit">Living rooms &amp; media rooms · 150–220 sq ft</p>
+          <p class="fit">Living rooms &amp; media rooms · 150–220 sq ft<a class="see-layout" href="#layouts" data-show="classic">See where every speaker goes</a></p>
           <a class="btn btn-ghost btn-block" data-wa="Hi SM Enterprises, I'm interested in the Classic home theatre package (₹8–12 lakh)." href="#contact">Enquire about Classic</a>
         </article>
 
@@ -192,7 +196,7 @@
             <div><dt>Projector</dt><dd>Optoma UHD35+ <small>4K</small></dd></div>
             <div><dt>Screen</dt><dd>133″ acoustically transparent</dd></div>
           </dl>
-          <p class="fit">Dedicated media rooms · 200–320 sq ft</p>
+          <p class="fit">Dedicated media rooms · 200–320 sq ft<a class="see-layout" href="#layouts" data-show="reference">See where every speaker goes</a></p>
           <a class="btn btn-gold btn-block" data-wa="Hi SM Enterprises, I'm interested in the Reference home theatre package (₹12–18 lakh)." href="#contact">Enquire about Reference</a>
         </article>
 
@@ -212,7 +216,7 @@
             <div><dt>Projector</dt><dd>Sony VPL-XW5100ES <small>4K laser</small></dd></div>
             <div><dt>Screen</dt><dd>150–180″ acoustically transparent</dd></div>
           </dl>
-          <p class="fit">Dedicated theatres · 300 sq ft and above</p>
+          <p class="fit">Dedicated theatres · 300 sq ft and above<a class="see-layout" href="#layouts" data-show="elite">See where every speaker goes</a></p>
           <a class="btn btn-ghost btn-block" data-wa="Hi SM Enterprises, I'm interested in the Elite private cinema package (₹18 lakh+)." href="#contact">Enquire about Elite</a>
         </article>
       </div>
@@ -225,7 +229,7 @@
         <div class="layout-copy reveal">
           <p class="eyebrow">Room layouts</p>
           <h2 class="section-title">See where every speaker goes</h2>
-          <p class="section-lede">The numbers on a package are a seating plan for sound. Choose a package to see it from above.</p>
+          <p class="section-lede">The numbers on a package are a seating plan for sound. Choose a package to see its room from above, tap anything to see the exact model, or press play and listen to the sound travel around the seats.</p>
 
           <div class="tabs" role="tablist" aria-label="Package layout">
             <button role="tab" aria-selected="true" data-layout="classic">Classic</button>
@@ -239,20 +243,61 @@
               <li><span class="key key-ear"></span><span><strong id="n-ear">7</strong> speakers around you at ear height</span></li>
               <li><span class="key key-sub"></span><span><strong id="n-sub">1</strong> <span id="sub-word">subwoofer</span> for the deep bass you feel</span></li>
               <li><span class="key key-height"></span><span><strong id="n-height">2</strong> speakers in the ceiling for sound from above</span></li>
+              <li class="decode-room"><span class="key key-seat"></span><span id="seat-line">3 seats in one row · about 12 × 16 ft</span></li>
             </ul>
           </div>
         </div>
 
         <figure class="plan reveal">
-          <svg id="plan" viewBox="0 0 600 460" role="img" aria-labelledby="plan-title">
-            <title id="plan-title">Top view of the room showing speaker positions</title>
+          <svg id="plan" viewBox="-30 0 630 486" role="img" aria-labelledby="plan-title">
+            <title id="plan-title">Top view of the room showing the screen, projector, seats and speaker positions</title>
+            <defs>
+              <linearGradient id="beam-fade" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#d2b46a" stop-opacity="0.11" />
+                <stop offset="1" stop-color="#d2b46a" stop-opacity="0.02" />
+              </linearGradient>
+              <radialGradient id="orb-glow">
+                <stop offset="0" stop-color="#f3dfaa" stop-opacity="0.9" />
+                <stop offset="0.35" stop-color="#d2b46a" stop-opacity="0.35" />
+                <stop offset="1" stop-color="#d2b46a" stop-opacity="0" />
+              </radialGradient>
+            </defs>
             <rect class="room" x="20" y="20" width="560" height="420" rx="10" />
-            <line class="screen-line" x1="140" y1="40" x2="460" y2="40" />
-            <text class="plan-label" x="300" y="32">Screen</text>
+            <polygon class="pbeam" id="plan-beam" points="294,390 306,390 460,43 140,43" fill="url(#beam-fade)" />
+
+            <!-- room size, drawn like an architect's dimension line -->
+            <g class="pdim">
+              <line x1="20" y1="462" x2="580" y2="462" /><line x1="20" y1="456" x2="20" y2="468" /><line x1="580" y1="456" x2="580" y2="468" />
+              <text x="300" y="480" id="room-w">12 ft</text>
+              <line x1="0" y1="20" x2="0" y2="440" /><line x1="-6" y1="20" x2="6" y2="20" /><line x1="-6" y1="440" x2="6" y2="440" />
+              <text x="-14" y="230" transform="rotate(-90 -14 230)" id="room-d">16 ft</text>
+            </g>
+
+            <g class="pscreen" id="plan-screen">
+              <rect class="phit" x="130" y="22" width="340" height="30" />
+              <line class="pscreen-line" x1="140" y1="40" x2="460" y2="40" />
+            </g>
+            <text class="plan-label" x="300" y="32" id="screen-label">120″ screen</text>
+
             <g id="plan-seats"></g>
+
+            <g class="pprojector" id="plan-projector">
+              <rect class="phit" x="-26" y="-18" width="52" height="34" />
+              <rect class="body" x="-16" y="-8" width="32" height="17" rx="4" />
+              <circle class="lens" cx="0" cy="-8" r="4" />
+            </g>
+
             <g id="plan-speakers"></g>
+            <circle class="porb" id="plan-orb" r="26" fill="url(#orb-glow)" />
           </svg>
-          <figcaption class="plan-caption" id="plan-caption">Tap a speaker to see what it does.</figcaption>
+          <figcaption class="plan-caption" id="plan-caption"><span class="cap-role">Tap any speaker, the screen or the projector.</span></figcaption>
+          <div class="plan-actions">
+            <button class="btn btn-ghost demo-btn" id="demo-btn" type="button" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M5 3.2v9.6L12.8 8z" /><path class="i-stop" d="M4.5 4.5h7v7h-7z" /></svg>
+              <span>Hear it move</span>
+            </button>
+            <p class="plan-note">Best with headphones</p>
+          </div>
         </figure>
       </div>
     </section>
@@ -316,8 +361,11 @@
         </div>
         <address class="address">
           D No 6/544, Jeenigala Street, Opp. Ramana Reddy Lorry Transport,<br />Stonehouse Pet, Nellore 524002
-          <a href="https://www.google.com/maps/search/?api=1&amp;query=Jeenigala+Street+Stonehouse+Pet+Nellore+524002" target="_blank" rel="noopener">Open in Maps</a>
         </address>
+        <div class="map-links">
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=14.461613,79.993628" target="_blank" rel="noopener">Get directions</a>
+          <a href="https://maps.app.goo.gl/rwcLEtGRwbTuLmat7" target="_blank" rel="noopener">Open in Google Maps</a>
+        </div>
       </div>
     </section>
   </main>

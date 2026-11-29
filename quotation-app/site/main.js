@@ -1,5 +1,5 @@
 // SM Enterprises showcase: the opening, WhatsApp links, scroll reveals, and the speaker-layout planner.
-import { playIntroSound, LOGO_AT } from "./sound.js";
+import { playIntroSound, playSpatialDemo, LOGO_AT } from "./sound.js";
 
 const WHATSAPP = "919848430077"; // the business WhatsApp number (98484 30077)
 
@@ -85,11 +85,36 @@ if ("IntersectionObserver" in window) {
 }
 
 // ---------- Layout planner ----------
-// Top view, 600 x 460: screen along the top, seats in the middle. Positions follow Dolby's layouts.
+// Top view of the room, 600 x 460: screen along the top, projector at the back. Positions follow
+// Dolby's layouts. Tap anything to see the exact model in that package; "Hear it move" plays a
+// short demo where the sound travels from speaker to speaker (panned left/right, best on headphones).
+
+// What each package puts in the room. Keep this in step with the package cards above.
 const LAYOUTS = {
-  classic: { code: "7.1.2", ear: 7, sub: 1, height: 2 },
-  reference: { code: "7.1.2", ear: 7, sub: 1, height: 2 },
-  elite: { code: "7.2.4", ear: 7, sub: 2, height: 4 },
+  classic: {
+    code: "7.1.2", ear: 7, sub: 1, height: 2,
+    seats: "3 seats in one row", room: "About 12 × 16 ft", screenScale: 0.875,
+    gear: {
+      front: "Klipsch R-800-F", centre: "Klipsch R-52C", side: "Klipsch R-51M", rear: "Klipsch R-40-M",
+      height: "Polk Audio RC85i", sub: "Klipsch R-121SW", projector: "BenQ TK700", screen: "120″ fixed frame",
+    },
+  },
+  reference: {
+    code: "7.1.2", ear: 7, sub: 1, height: 2,
+    seats: "4 seats in one row", room: "About 14 × 20 ft", screenScale: 0.97,
+    gear: {
+      front: "M&K LCR750", centre: "M&K LCR750", side: "M&K M50", rear: "M&K M50",
+      height: "M&K IC65", sub: "SpeakerCraft SDS i12", projector: "Optoma UHD35+", screen: "133″ acoustically transparent",
+    },
+  },
+  elite: {
+    code: "7.2.4", ear: 7, sub: 2, height: 4,
+    seats: "8 seats in two rows", room: "About 16 × 22 ft", screenScale: 1.125,
+    gear: {
+      front: "M&K S150", centre: "M&K S150", side: "M&K IW85", rear: "M&K IW85",
+      height: "M&K IC65", sub: "SpeakerCraft HRS i12", projector: "Sony VPL-XW5100ES", screen: "150–180″ acoustically transparent",
+    },
+  },
 };
 
 const SEATS = {
@@ -99,24 +124,27 @@ const SEATS = {
 };
 
 const ROLE = {
-  front: "plays music and effects that move across the screen",
-  centre: "carries the dialogue, locked to the picture",
-  side: "brings sound in from beside you",
-  rear: "brings sound in from behind you",
-  height: "Dolby Atmos: rain, aircraft and anything above you",
-  sub: "the deep bass you feel as much as hear",
+  front: "Music and effects that move across the screen.",
+  centre: "Carries the dialogue, locked to the picture.",
+  side: "Brings sound in from beside you.",
+  rear: "Brings sound in from behind you.",
+  height: "Dolby Atmos: rain, aircraft and anything above you.",
+  sub: "The deep bass you feel as much as hear.",
+  projector: "Mounted on the ceiling at the back, out of sight.",
+  screen: "Sized to the room so every seat sees the whole picture.",
 };
 
+// `order` is the path the sound takes in the demo: around the room clockwise from the centre.
 const SPEAKERS = [
-  { name: "Front left", kind: "ear", role: "front", pos: { classic: [170, 74], reference: [180, 62], elite: [180, 62] } },
-  { name: "Centre", kind: "ear", role: "centre", pos: { classic: [300, 66], reference: [300, 62], elite: [300, 62] } },
-  { name: "Front right", kind: "ear", role: "front", pos: { classic: [430, 74], reference: [420, 62], elite: [420, 62] } },
-  { name: "Surround left", kind: "ear", role: "side", pos: { classic: [58, 300], reference: [58, 290], elite: [58, 250] } },
-  { name: "Surround right", kind: "ear", role: "side", pos: { classic: [542, 300], reference: [542, 290], elite: [542, 250] } },
-  { name: "Rear left", kind: "ear", role: "rear", pos: { classic: [215, 420], reference: [215, 425], elite: [200, 425] } },
-  { name: "Rear right", kind: "ear", role: "rear", pos: { classic: [385, 420], reference: [385, 425], elite: [400, 425] } },
-  { name: "Ceiling left", kind: "height", role: "height", pos: { classic: [215, 240], reference: [215, 240] } },
-  { name: "Ceiling right", kind: "height", role: "height", pos: { classic: [385, 240], reference: [385, 240] } },
+  { name: "Front left", kind: "ear", role: "front", order: 7, pos: { classic: [170, 74], reference: [180, 62], elite: [180, 62] } },
+  { name: "Centre", kind: "ear", role: "centre", order: 1, pos: { classic: [300, 66], reference: [300, 62], elite: [300, 62] } },
+  { name: "Front right", kind: "ear", role: "front", order: 2, pos: { classic: [430, 74], reference: [420, 62], elite: [420, 62] } },
+  { name: "Surround left", kind: "ear", role: "side", order: 6, pos: { classic: [58, 300], reference: [58, 290], elite: [58, 250] } },
+  { name: "Surround right", kind: "ear", role: "side", order: 3, pos: { classic: [542, 300], reference: [542, 290], elite: [542, 250] } },
+  { name: "Rear left", kind: "ear", role: "rear", order: 5, pos: { classic: [215, 420], reference: [215, 425], elite: [200, 425] } },
+  { name: "Rear right", kind: "ear", role: "rear", order: 4, pos: { classic: [385, 420], reference: [385, 425], elite: [400, 425] } },
+  { name: "Ceiling left", kind: "height", role: "height", pos: { classic: [215, 240], reference: [215, 230] } },
+  { name: "Ceiling right", kind: "height", role: "height", pos: { classic: [385, 240], reference: [385, 230] } },
   { name: "Ceiling front left", kind: "height", role: "height", pos: { elite: [215, 175] } },
   { name: "Ceiling front right", kind: "height", role: "height", pos: { elite: [385, 175] } },
   { name: "Ceiling rear left", kind: "height", role: "height", pos: { elite: [215, 380] } },
@@ -125,6 +153,9 @@ const SPEAKERS = [
   { name: "Second subwoofer", kind: "sub", role: "sub", pos: { elite: [80, 84] } },
 ];
 
+const SCREEN = { x1: 140, x2: 460, y: 40 }; // drawn at scale 1; each package scales it
+const PROJECTOR = [300, 398];
+
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs = {}) => {
   const n = document.createElementNS(NS, tag);
@@ -132,11 +163,20 @@ const el = (tag, attrs = {}) => {
   return n;
 };
 const place = (node, [x, y]) => { node.style.transform = `translate(${x}px, ${y}px)`; };
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
+const plan = document.getElementById("plan");
 const seatLayer = document.getElementById("plan-seats");
 const speakerLayer = document.getElementById("plan-speakers");
 const caption = document.getElementById("plan-caption");
-const defaultCaption = caption.textContent;
+const screenNode = document.getElementById("plan-screen");
+const screenLabel = document.getElementById("screen-label");
+const beam = document.getElementById("plan-beam");
+const projectorNode = document.getElementById("plan-projector");
+const orb = document.getElementById("plan-orb");
+const demoBtn = document.getElementById("demo-btn");
+const demoLabel = demoBtn.querySelector("span");
+const defaultCaption = caption.innerHTML;
 
 const seatNodes = Array.from({ length: 8 }, () => {
   const g = el("g", { class: "seat" });
@@ -147,31 +187,45 @@ const seatNodes = Array.from({ length: 8 }, () => {
 });
 
 let current = "classic";
-let picked = null;
+let picked = null; // { node, item }
+
+function describe(item) {
+  const gear = LAYOUTS[current].gear[item.role];
+  caption.innerHTML = `<span class="cap-name"><strong>${esc(item.name)}</strong><span class="cap-model">${esc(gear)}</span></span><span class="cap-role">${ROLE[item.role]}</span>`;
+}
+
+function makePickable(node, item) {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("role", "button");
+  node.setAttribute("aria-label", item.name);
+  const pick = () => {
+    if (node.classList.contains("is-off")) return;
+    stopDemo();
+    if (picked) picked.node.classList.remove("is-picked");
+    picked = picked && picked.node === node ? null : { node, item };
+    if (picked) { node.classList.add("is-picked"); describe(item); }
+    else caption.innerHTML = defaultCaption;
+  };
+  node.addEventListener("click", pick);
+  node.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+}
 
 const speakerNodes = SPEAKERS.map((s) => {
-  const g = el("g", { class: `spk spk-${s.kind}`, tabindex: "0", role: "button", "aria-label": s.name });
+  const g = el("g", { class: `spk spk-${s.kind}` });
   g.append(el("circle", { class: "wave", r: 10 }), el("circle", { class: "halo", r: 16 }));
   g.append(s.kind === "sub" ? el("rect", { class: "dot", x: -8, y: -8, width: 16, height: 16, rx: 3 }) : el("circle", { class: "dot", r: 7 }));
-  const pick = () => {
-    if (g.classList.contains("is-off")) return;
-    if (picked) picked.classList.remove("is-picked");
-    picked = picked === g ? null : g;
-    if (picked) {
-      picked.classList.add("is-picked");
-      caption.innerHTML = `<strong>${s.name}</strong> ${ROLE[s.role].startsWith("Dolby") ? "· " : ""}${ROLE[s.role]}`;
-    } else {
-      caption.textContent = defaultCaption;
-    }
-  };
-  g.addEventListener("click", pick);
-  g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  makePickable(g, s);
   speakerLayer.append(g);
   return g;
 });
+makePickable(screenNode, { name: "Screen", role: "screen" });
+makePickable(projectorNode, { name: "Projector", role: "projector" });
+place(projectorNode, PROJECTOR);
 
 function show(tier) {
+  stopDemo();
   current = tier;
+  const L = LAYOUTS[tier];
   SPEAKERS.forEach((s, i) => {
     const node = speakerNodes[i];
     const pos = s.pos[tier];
@@ -185,19 +239,95 @@ function show(tier) {
     node.style.opacity = pos ? "1" : "0";
     if (pos) place(node, pos);
   });
-  if (picked && picked.classList.contains("is-off")) {
-    picked.classList.remove("is-picked");
-    picked = null;
-    caption.textContent = defaultCaption;
+
+  // screen width follows the package, and the projector's light follows the screen
+  screenNode.style.setProperty("--screen-scale", L.screenScale);
+  const half = ((SCREEN.x2 - SCREEN.x1) / 2) * L.screenScale;
+  const [px, py] = PROJECTOR;
+  beam.setAttribute("points", `${px - 6},${py - 8} ${px + 6},${py - 8} ${300 + half},${SCREEN.y + 3} ${300 - half},${SCREEN.y + 3}`);
+  screenLabel.textContent = L.gear.screen.split(" ")[0] + " screen";
+  const [, w, d] = L.room.match(/(\d+) × (\d+)/);
+  document.getElementById("room-w").textContent = `${w} ft`;
+  document.getElementById("room-d").textContent = `${d} ft`;
+
+  if (picked) {
+    if (picked.node.classList.contains("is-off")) {
+      picked.node.classList.remove("is-picked");
+      picked = null;
+      caption.innerHTML = defaultCaption;
+    } else describe(picked.item); // same speaker, this package's model
   }
-  const L = LAYOUTS[tier];
+
   document.getElementById("layout-code").textContent = L.code;
   document.getElementById("n-ear").textContent = L.ear;
   document.getElementById("n-sub").textContent = L.sub;
   document.getElementById("sub-word").textContent = L.sub === 1 ? "subwoofer" : "subwoofers";
   document.getElementById("n-height").textContent = L.height;
+  document.getElementById("seat-line").textContent = `${L.seats} · ${L.room.toLowerCase()}`;
   document.querySelectorAll("[data-layout]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.layout === tier)));
 }
 
+// ---------- "Hear it move": the sound travels around the seats, then overhead, then the bass ----------
+let demo = null; // { timers, stopSound }
+
+function stopDemo() {
+  if (!demo) return;
+  demo.timers.forEach(clearTimeout);
+  demo.stopSound();
+  demo = null;
+  plan.classList.remove("is-demo", "is-bass");
+  speakerNodes.forEach((n) => n.classList.remove("is-live"));
+  orb.classList.remove("is-on");
+  demoBtn.setAttribute("aria-pressed", "false");
+  demoLabel.textContent = "Hear it move";
+  caption.innerHTML = defaultCaption;
+}
+
+function startDemo() {
+  if (picked) { picked.node.classList.remove("is-picked"); picked = null; }
+  const live = SPEAKERS.map((s, i) => ({ s, node: speakerNodes[i], pos: s.pos[current] })).filter((x) => x.pos);
+  const ear = live.filter((x) => x.s.kind === "ear").sort((a, b) => a.s.order - b.s.order);
+  // overhead: front pair first, then the rear pair, like something flying over the seats
+  const rows = [...new Set(live.filter((x) => x.s.kind === "height").map((x) => x.pos[1]))].sort((a, b) => a - b)
+    .map((y) => live.filter((x) => x.s.kind === "height" && x.pos[1] === y));
+  const subs = live.filter((x) => x.s.kind === "sub");
+
+  const STEP = 0.42;
+  const steps = []; // { at, group, kind, caption }
+  ear.forEach((x, i) => steps.push({ at: 0.15 + i * STEP, group: [x], kind: "ear", text: i === 0 ? "Around you: the sound moves from speaker to speaker." : null }));
+  ear.length && steps.push({ at: 0.15 + ear.length * STEP, group: [ear[0]], kind: "ear" }); // back to the centre
+  let t = 0.15 + (ear.length + 1) * STEP + 0.35;
+  rows.forEach((row, i) => { steps.push({ at: t, group: row, kind: "height", text: i === 0 ? "Overhead: Dolby Atmos puts sound above the seats." : null }); t += 0.55; });
+  t += 0.3;
+  steps.push({ at: t, group: subs, kind: "sub", text: subs.length > 1 ? "Underneath it all: two subwoofers, bass you feel." : "Underneath it all: bass you feel." });
+  const end = t + 2.2;
+
+  const pan = ([x]) => Math.max(-1, Math.min(1, (x - 300) / 260));
+  const stopSound = playSpatialDemo(steps.map((st) => ({ at: st.at, kind: st.kind, pan: st.group.reduce((p, g) => p + pan(g.pos), 0) / st.group.length, spread: st.group.length > 1 })));
+
+  const timers = [];
+  const at = (sec, fn) => timers.push(setTimeout(fn, sec * 1000));
+  plan.classList.add("is-demo");
+  demoBtn.setAttribute("aria-pressed", "true");
+  demoLabel.textContent = "Stop";
+  steps.forEach((st) => at(st.at, () => {
+    speakerNodes.forEach((n) => n.classList.remove("is-live"));
+    st.group.forEach((g) => g.node.classList.add("is-live"));
+    if (st.text) caption.innerHTML = `<span class="cap-role cap-demo">${st.text}</span>`;
+    if (st.kind === "sub") { orb.classList.remove("is-on"); plan.classList.add("is-bass"); return; }
+    const p = st.group.length > 1 ? [300, st.group[0].pos[1]] : st.group[0].pos;
+    place(orb, p);
+    orb.classList.add("is-on");
+  }));
+  at(end, stopDemo);
+  demo = { timers, stopSound };
+}
+
+demoBtn.addEventListener("click", () => (demo ? stopDemo() : startDemo()));
 document.querySelectorAll("[data-layout]").forEach((b) => b.addEventListener("click", () => show(b.dataset.layout)));
+
+// "See where every speaker goes" on a package card opens that package's layout
+document.querySelectorAll("[data-show]").forEach((a) => a.addEventListener("click", () => show(a.dataset.show)));
+
+place(orb, [300, 66]);
 show(current);
