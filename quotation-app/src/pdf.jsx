@@ -10,6 +10,7 @@
 // Inline styles throughout: html2canvas renders them reliably, and the app's own CSS can't leak in.
 import logo from "./assets/sm-logo-round.png";
 import { BUSINESS, TERMS, ACOUSTIC_MATERIALS, ACOUSTIC_SPECS, rupees, plain, amountInWords } from "./pdfData";
+import { GROUPS } from "./categories";
 
 const INK = "#141414";
 const BODY = "#333333";
@@ -102,9 +103,9 @@ function Details({ meta, customerName }) {
     );
 }
 
-function Title({ children }) {
+function Title({ children, compact }) {
     return (
-        <div style={{ textAlign: "center", margin: "18px 0 14px" }}>
+        <div style={{ textAlign: "center", margin: compact ? "12px 0 10px" : "18px 0 14px" }}>
             <div style={{ fontFamily: ROMAN, fontSize: "21px", fontWeight: 700, letterSpacing: "1.5px", color: INK, lineHeight: 1.25 }}>{children}</div>
             <Ornament />
         </div>
@@ -133,6 +134,7 @@ const td = {
     fontSize: "13px",
     verticalAlign: "top",
 };
+const atd = { ...td, padding: "8px 8px" }; // acoustics rows, a little tighter so the page fits on one sheet
 const right = { textAlign: "right", whiteSpace: "nowrap" };
 const center = { textAlign: "center" };
 const serial = (n) => String(n).padStart(2, "0");
@@ -142,16 +144,6 @@ function Description({ text }) {
     return lines.map((line, i) => <div key={i} style={{ margin: "1px 0" }}>{line}</div>);
 }
 
-// Equipment is shown in this order, grouped, like a system rather than a list.
-const GROUPS = [
-    ["AV Receiver", "AV Receiver"],
-    ["Power Amplifier", "Amplification"],
-    ["Speakers", "Speakers"],
-    ["In-Wall Speakers", "In-Wall & Ceiling Speakers"],
-    ["SubWoofer", "Subwoofers"],
-    ["Projectors", "Projector"],
-    ["Screen", "Screen"],
-];
 function groupItems(items) {
     const known = new Map(GROUPS);
     const buckets = new Map();
@@ -273,9 +265,9 @@ function Totals({ rows }) {
     );
 }
 
-function FinalAmount({ amount }) {
+function FinalAmount({ amount, marginTop = "16px" }) {
     return (
-        <div className="avoid-break" style={{ marginTop: "16px", border: `3px double ${GOLD}`, background: CREAM, padding: "12px 18px" }}>
+        <div className="avoid-break" style={{ marginTop, border: `3px double ${GOLD}`, background: CREAM, padding: "12px 18px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px" }}>
                 <div>
                     <div style={{ fontFamily: ROMAN, fontSize: "15px", fontWeight: 700, letterSpacing: "3px", color: INK }}>FINAL AMOUNT</div>
@@ -292,9 +284,10 @@ function FinalAmount({ amount }) {
     );
 }
 
-function Closing({ children }) {
+// `compact` tightens the spacing so the acoustics quotation fits on one A4 page.
+function Closing({ children, compact }) {
     return (
-        <div className="avoid-break" style={{ marginTop: "18px" }}>
+        <div className="avoid-break" style={{ marginTop: compact ? "12px" : "18px" }}>
             {children}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "30px" }}>
                 <div style={{ fontSize: "11px", color: BODY, fontWeight: 500, lineHeight: 1.6 }}>
@@ -303,12 +296,12 @@ function Closing({ children }) {
                 </div>
                 <div style={{ textAlign: "center", minWidth: "200px" }}>
                     <div style={{ fontFamily: ROMAN, fontSize: "12px", fontWeight: 700, letterSpacing: "1.5px", color: INK }}>For SM ENTERPRISES</div>
-                    <div style={{ height: "46px" }} />
+                    <div style={{ height: compact ? "36px" : "46px" }} />
                     <div style={{ borderTop: `1px solid ${GOLD_LINE}`, paddingTop: "4px", fontSize: "11px", color: SOFT }}>Authorised Signatory</div>
                 </div>
             </div>
-            <DoubleRule margin="16px 0 0" gap={2} />
-            <div style={{ textAlign: "center", marginTop: "9px", fontSize: "12.5px", fontStyle: "italic", fontWeight: 500, color: INK }}>
+            <DoubleRule margin={compact ? "12px 0 0" : "16px 0 0"} gap={2} />
+            <div style={{ textAlign: "center", marginTop: compact ? "7px" : "9px", fontSize: "12.5px", fontStyle: "italic", fontWeight: 500, color: INK }}>
                 Thank you for your business! We look forward to serving you again.
             </div>
         </div>
@@ -363,7 +356,7 @@ export function AcousticsPDF({ componentRef, meta, rows, total, customerName }) 
         <div ref={componentRef} style={page}>
             <Letterhead />
             <Details meta={meta} customerName={customerName} />
-            <Title>Acoustics Quotation</Title>
+            <Title compact>Acoustics Quotation</Title>
 
             <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
                 {ACOUSTIC_COLS}
@@ -381,34 +374,34 @@ export function AcousticsPDF({ componentRef, meta, rows, total, customerName }) 
             {rows.map((r, i) => (
                 <Block key={r.type} cols={ACOUSTIC_COLS}>
                     <tr>
-                        <td style={{ ...td, color: GOLD, fontWeight: 700 }}>{serial(i + 1)}</td>
-                        <td style={{ ...td, fontWeight: 700 }}>{r.label}</td>
-                        <td style={{ ...td, fontSize: "11.5px", fontWeight: 500, color: BODY, lineHeight: 1.45 }}>{ACOUSTIC_SPECS[r.type]}</td>
-                        <td style={{ ...td, ...right }}>{plain(r.sft)}</td>
-                        <td style={{ ...td, ...right }}>{plain(r.rate)}</td>
-                        <td style={{ ...td, ...right, fontWeight: 700 }}>{rupees(r.amount)}</td>
+                        <td style={{ ...atd, color: GOLD, fontWeight: 700 }}>{serial(i + 1)}</td>
+                        <td style={{ ...atd, fontWeight: 700 }}>{r.label}</td>
+                        <td style={{ ...atd, fontSize: "11.5px", fontWeight: 500, color: BODY, lineHeight: 1.45 }}>{ACOUSTIC_SPECS[r.type]}</td>
+                        <td style={{ ...atd, ...right }}>{plain(r.sft)}</td>
+                        <td style={{ ...atd, ...right }}>{plain(r.rate)}</td>
+                        <td style={{ ...atd, ...right, fontWeight: 700 }}>{rupees(r.amount)}</td>
                     </tr>
                 </Block>
             ))}
 
-            <FinalAmount amount={total} />
+            <FinalAmount amount={total} marginTop="12px" />
 
-            <Closing>
-                <div style={{ marginBottom: "18px", padding: "12px 16px", borderTop: `1px solid ${GOLD_LINE}`, borderBottom: `1px solid ${GOLD_LINE}`, fontSize: "11.5px", color: BODY, fontWeight: 500 }}>
-                    <div style={{ fontFamily: ROMAN, fontSize: "11.5px", fontWeight: 700, letterSpacing: "2px", color: GOLD, marginBottom: "7px" }}>MATERIALS USED</div>
-                    <div style={{ display: "flex", gap: "24px" }}>
+            <Closing compact>
+                <div style={{ marginBottom: "12px", padding: "9px 16px", borderTop: `1px solid ${GOLD_LINE}`, borderBottom: `1px solid ${GOLD_LINE}`, fontSize: "11.5px", color: BODY, fontWeight: 500 }}>
+                    <div style={{ fontFamily: ROMAN, fontSize: "11.5px", fontWeight: 700, letterSpacing: "2px", color: GOLD, marginBottom: "5px" }}>MATERIALS USED</div>
+                    <div style={{ display: "flex", gap: "24px", lineHeight: 1.4 }}>
                         {[ACOUSTIC_MATERIALS.slice(0, half), ACOUSTIC_MATERIALS.slice(half)].map((col, c) => (
                             <div key={c} style={{ flex: 1 }}>
                                 {col.map((m) => (
-                                    <div key={m} style={{ marginBottom: "3px", display: "flex", gap: "8px" }}>
-                                        <span style={{ display: "inline-block", width: "5px", height: "5px", background: GOLD, transform: "rotate(45deg)", marginTop: "6px", flex: "none" }} />
+                                    <div key={m} style={{ marginBottom: "2px", display: "flex", gap: "8px" }}>
+                                        <span style={{ display: "inline-block", width: "5px", height: "5px", background: GOLD, transform: "rotate(45deg)", marginTop: "5px", flex: "none" }} />
                                         <span>{m}</span>
                                     </div>
                                 ))}
                             </div>
                         ))}
                     </div>
-                    <div style={{ marginTop: "9px", fontWeight: 700, color: INK }}>Note: Electrical work is not included.</div>
+                    <div style={{ marginTop: "6px", fontWeight: 700, color: INK }}>Note: Electrical work is not included.</div>
                     <div style={{ marginTop: "2px", fontStyle: "italic", color: SOFT }}>
                         The above materials ensure maximum acoustic performance and a premium finish.
                     </div>

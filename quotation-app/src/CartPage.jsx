@@ -5,6 +5,7 @@ import { CartContext } from "./CartContext";
 import Stepper from "./Stepper";
 import { inr } from "./format";
 import { QuotationPDF } from "./pdf";
+import { categoryRank } from "./categories";
 import { quoteMeta, savePdf } from "./pdfData";
 import "./quotation.css";
 
@@ -28,8 +29,11 @@ export default function CartPage() {
     const parsedDiscount = parseFloat(discountInput);
     const discount = isNaN(parsedDiscount) ? 0 : parsedDiscount;
 
-    // Base catalog products table
-    let baseCartItems = Object.entries(cart).map(([key, quantity], index) => {
+    // Base catalog products table, listed in the same order as the PDF: speakers, in-wall, subwoofers, receiver, projector, screen
+    let baseCartItems = Object.entries(cart)
+        .filter(([key]) => allProducts[key])
+        .sort(([a], [b]) => categoryRank(allProducts[a].category) - categoryRank(allProducts[b].category))
+        .map(([key, quantity], index) => {
         const product = allProducts[key];
         if (!product) return null;
         const price = parseFloat(product.price || 0);
