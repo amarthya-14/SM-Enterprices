@@ -124,8 +124,8 @@ const SEATS = {
 };
 
 const ROLE = {
-  front: "Music and effects that move across the screen.",
-  centre: "Carries the dialogue, locked to the picture.",
+  front: "Behind the screen: music and effects that move across the picture.",
+  centre: "Behind the screen: carries the dialogue, locked to the picture.",
   side: "Brings sound in from beside you.",
   rear: "Brings sound in from behind you.",
   height: "Dolby Atmos: rain, aircraft and anything above you.",
@@ -136,9 +136,10 @@ const ROLE = {
 
 // `order` is the path the sound takes in the demo: around the room clockwise from the centre.
 const SPEAKERS = [
-  { name: "Front left", kind: "ear", role: "front", order: 7, pos: { classic: [170, 74], reference: [180, 62], elite: [180, 62] } },
-  { name: "Centre", kind: "ear", role: "centre", order: 1, pos: { classic: [300, 66], reference: [300, 62], elite: [300, 62] } },
-  { name: "Front right", kind: "ear", role: "front", order: 2, pos: { classic: [430, 74], reference: [420, 62], elite: [420, 62] } },
+  // the three front speakers stand behind the screen (between it and the front wall)
+  { name: "Front left", kind: "ear", role: "front", order: 7, pos: { classic: [180, 42], reference: [180, 42], elite: [170, 42] } },
+  { name: "Centre", kind: "ear", role: "centre", order: 1, pos: { classic: [300, 42], reference: [300, 42], elite: [300, 42] } },
+  { name: "Front right", kind: "ear", role: "front", order: 2, pos: { classic: [420, 42], reference: [420, 42], elite: [430, 42] } },
   { name: "Surround left", kind: "ear", role: "side", order: 6, pos: { classic: [58, 300], reference: [58, 290], elite: [58, 250] } },
   { name: "Surround right", kind: "ear", role: "side", order: 3, pos: { classic: [542, 300], reference: [542, 290], elite: [542, 250] } },
   { name: "Rear left", kind: "ear", role: "rear", order: 5, pos: { classic: [215, 420], reference: [215, 425], elite: [200, 425] } },
@@ -153,7 +154,7 @@ const SPEAKERS = [
   { name: "Second subwoofer", kind: "sub", role: "sub", pos: { elite: [80, 84] } },
 ];
 
-const SCREEN = { x1: 140, x2: 460, y: 40 }; // drawn at scale 1; each package scales it
+const SCREEN = { x1: 140, x2: 460, y: 68 }; // drawn at scale 1; each package scales it
 const PROJECTOR = [300, 398];
 
 const NS = "http://www.w3.org/2000/svg";
