@@ -84,7 +84,7 @@ export default function CartPage() {
             sNo: runningSNo++,
             name: "Kordz-Cables and Accessories",
             description:
-                "Kordz 4K Supported HDMI cable (10 mtrs.)\nKordz 16Gauge Speaker cable\nSubwoofer Cable\nUniversal projector ceiling mount bracket\nUPS\nStabilizer",
+                "Kordz 8K Supported HDMI cable (10 mtrs.)\nKordz 16Gauge Speaker cable\nSubwoofer Cable\nUniversal projector ceiling mount bracket\nUPS\nStabilizer",
             price: parseFloat(kordzPrice),
             quantity: 1,
             totalPrice: parseFloat(kordzPrice)
