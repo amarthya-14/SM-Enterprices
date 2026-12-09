@@ -63,7 +63,8 @@ export const ACOUSTIC_MATERIALS = [
     "12 mm plywood",
     "8 mm plywood",
     "8 mm HDHMR boards",
-    "2×1 aluminium channels",
+    "2×1 teakwood frames",
+    "Aluminium channels",
     "1000 GSM Recron",
     "18 mm wood wool sheets",
     "Grippers",
@@ -73,8 +74,8 @@ export const ACOUSTIC_MATERIALS = [
 
 // One line per treatment on the acoustics quotation, drawn from the materials list above.
 export const ACOUSTIC_SPECS = {
-    wall: "Fabric-finished acoustic wall panels on 2×1 aluminium channels, with 1000 GSM Recron and 18 mm wood wool sheets",
-    ceiling: "Acoustic ceiling built on 19 mm plywood and 8 mm HDHMR boards, with cloth and Moshi cloth finish",
+    wall: "Fabric-finished acoustic wall panels on 2×1 teakwood frames, with 1000 GSM Recron and 18 mm wood wool sheets",
+    ceiling: "Acoustic ceiling built with aluminium channels, with plywood insertion on HDHMR boards and a cloth and Moshi cloth finish",
     flooring: "14 mm flooring carpet with 1800 GSM pile weight",
 };
 

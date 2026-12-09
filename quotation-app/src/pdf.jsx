@@ -9,7 +9,7 @@
 // Page numbers are stamped on each page by savePdf() in pdfData.js.
 // Inline styles throughout: html2canvas renders them reliably, and the app's own CSS can't leak in.
 import logo from "./assets/sm-logo-round.png";
-import { BUSINESS, TERMS, ACOUSTIC_MATERIALS, ACOUSTIC_SPECS, rupees, plain, amountInWords } from "./pdfData";
+import { BUSINESS, TERMS, ACOUSTIC_MATERIALS, rupees, plain, amountInWords } from "./pdfData";
 import { GROUPS } from "./categories";
 
 const INK = "#141414";
@@ -380,11 +380,11 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
                 </thead>
             </table>
             {rows.map((r, i) => (
-                <Block key={r.type} cols={ACOUSTIC_COLS}>
+                <Block key={r.key} cols={ACOUSTIC_COLS}>
                     <tr>
                         <td style={{ ...atd, color: GOLD, fontWeight: 700 }}>{serial(i + 1)}</td>
                         <td style={{ ...atd, fontWeight: 700 }}>{r.label}</td>
-                        <td style={{ ...atd, fontSize: "11.5px", fontWeight: 500, color: BODY, lineHeight: 1.45 }}>{ACOUSTIC_SPECS[r.type]}</td>
+                        <td style={{ ...atd, fontSize: "11.5px", fontWeight: 500, color: BODY, lineHeight: 1.45, whiteSpace: "pre-line" }}>{r.specs}</td>
                         <td style={{ ...atd, ...right }}>{plain(r.sft)}</td>
                         <td style={{ ...atd, ...right }}>{plain(r.rate)}</td>
                         <td style={{ ...atd, ...right, fontWeight: 700 }}>{rupees(r.amount)}</td>

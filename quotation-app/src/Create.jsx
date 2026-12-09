@@ -5,7 +5,7 @@ import html2pdf from "html2pdf.js";
 import { CartContext } from "./CartContext";
 import { apiGet } from "./api";
 import { AcousticsPDF } from "./pdf";
-import { ACOUSTIC_MATERIALS, quoteMeta, savePdf } from "./pdfData";
+import { ACOUSTIC_MATERIALS, ACOUSTIC_SPECS, quoteMeta, savePdf } from "./pdfData";
 import { inr, titleCase } from "./format";
 
 const products = [
@@ -55,6 +55,13 @@ export default function Create() {
     const [materialsOn, setMaterialsOn] = useState(() => ACOUSTIC_MATERIALS.map(() => true));
     const [extraMaterials, setExtraMaterials] = useState([]);
     const [showTerms, setShowTerms] = useState(true);
+    // Advanced mode adds extra items (each with its own specifications) and the materials, notes and terms options.
+    // Normal mode quotes the three surfaces with the standard materials, no extra notes, and the terms.
+    const [acAdvanced, setAcAdvanced] = useState(false);
+    const [customItems, setCustomItems] = useState([]);
+    const nextItemId = useRef(1);
+    // Advanced mode: the order of rows on the quotation, as row keys ("wall", "item-3", …).
+    const [rowOrder, setRowOrder] = useState([]);
 
     function setMode(next) {
         lastView.mode = next;
@@ -102,6 +109,17 @@ export default function Create() {
         setTimeout(() => setIsAdding(false), 300);
     }
 
+    function addCustomItem() {
+        setAcousticsError(null);
+        const id = nextItemId.current++;
+        setCustomItems((prev) => [...prev, { id, label: "", specs: "", sft: "", price: "" }]);
+    }
+
+    function changeCustomItem(id, field, value) {
+        setAcousticsError(null);
+        setCustomItems((prev) => prev.map((it) => (it.id === id ? { ...it, [field]: value } : it)));
+    }
+
     function handleChangeAcoustics(type, field, value) {
         setAcousticsError(null);
         setAcoustics((prev) => ({
@@ -115,9 +133,16 @@ export default function Create() {
 
     async function downloadAcousticsPDF() {
         const selected = Object.entries(acoustics).filter(([, data]) => data.checked);
-        if (selected.length === 0) return setAcousticsError("Select at least one surface to quote.");
+        if (selected.length === 0 && activeItems.length === 0) {
+            return setAcousticsError(acAdvanced ? "Select a surface or add an item to quote." : "Select at least one surface to quote.");
+        }
         const incomplete = selected.find(([, data]) => !(parseFloat(data.sft) > 0) || !(parseFloat(data.price) > 0));
         if (incomplete) return setAcousticsError(`Enter the area and rate for ${titleCase(incomplete[0])} Acoustics.`);
+        for (const it of activeItems) {
+            const n = customItems.indexOf(it) + 1;
+            if (!it.label.trim()) return setAcousticsError(`Give item ${n} a name, or remove it.`);
+            if (!(parseFloat(it.sft) > 0) || !(parseFloat(it.price) > 0)) return setAcousticsError(`Enter the area and rate for ${it.label.trim()}.`);
+        }
         if (discountError) return setAcousticsError(discountError);
 
         setAcousticsBusy(true);
@@ -139,11 +164,16 @@ export default function Create() {
         ? selectedProducts.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(q))
         : selectedProducts;
 
+    // Extra items count only in advanced mode; an item left completely empty is ignored.
+    const activeItems = acAdvanced
+        ? customItems.filter((it) => it.label.trim() || it.specs.trim() || it.sft !== "" || it.price !== "")
+        : [];
+    const itemLine = (it) => parseFloat(it.sft) * parseFloat(it.price);
     const acousticsTotal = ACOUSTIC_TYPES.reduce((sum, type) => {
         const a = acoustics[type];
         const line = parseFloat(a.sft) * parseFloat(a.price);
         return a.checked && Number.isFinite(line) ? sum + line : sum;
-    }, 0);
+    }, 0) + activeItems.reduce((sum, it) => (Number.isFinite(itemLine(it)) ? sum + itemLine(it) : sum), 0);
     const discountValue = parseFloat(discountInput);
     const discountEntered = discountOn && Number.isFinite(discountValue) && discountValue > 0;
     const discountError = !discountEntered ? null
@@ -156,11 +186,34 @@ export default function Create() {
     const discountLabel = discountKind === "percent" ? `Discount (${discountValue}%)` : "Discount";
     const acousticsFinal = acousticsTotal - discountAmount;
     const acousticsSelected = ACOUSTIC_TYPES.filter((t) => acoustics[t].checked).length;
-    const acousticRows = ACOUSTIC_TYPES.filter((t) => acoustics[t].checked).map((t) => {
+    const baseRows = ACOUSTIC_TYPES.filter((t) => acoustics[t].checked).map((t) => {
         const sft = parseFloat(acoustics[t].sft) || 0;
         const rate = parseFloat(acoustics[t].price) || 0;
-        return { type: t, label: `${titleCase(t)} Acoustics`, sft, rate, amount: sft * rate };
-    });
+        return { key: t, label: `${titleCase(t)} Acoustics`, specs: ACOUSTIC_SPECS[t], sft, rate, amount: sft * rate };
+    }).concat(activeItems.map((it) => {
+        const sft = parseFloat(it.sft) || 0;
+        const rate = parseFloat(it.price) || 0;
+        return { key: `item-${it.id}`, label: it.label.trim(), specs: it.specs.trim(), sft, rate, amount: sft * rate };
+    }));
+    // In advanced mode rows follow the order set with the arrows; rows not placed yet keep their usual spot at the end.
+    const orderOf = (key) => { const i = rowOrder.indexOf(key); return i < 0 ? Infinity : i; };
+    const acousticRows = acAdvanced
+        ? baseRows.map((r, i) => [r, i]).sort((a, b) => (orderOf(a[0].key) - orderOf(b[0].key)) || (a[1] - b[1])).map(([r]) => r)
+        : baseRows;
+    function moveRow(index, step) {
+        const keys = acousticRows.map((r) => r.key);
+        const target = index + step;
+        if (target < 0 || target >= keys.length) return;
+        [keys[index], keys[target]] = [keys[target], keys[index]];
+        setRowOrder((prev) => [...keys, ...prev.filter((k) => !keys.includes(k))]);
+    }
+    const pdfMaterials = acAdvanced
+        ? [...ACOUSTIC_MATERIALS.filter((_, i) => materialsOn[i]), ...extraMaterials.map((m) => m.trim()).filter(Boolean)]
+        : ACOUSTIC_MATERIALS;
+    const surfacesSummary = [
+        acousticsSelected ? `${acousticsSelected} of 3 surfaces` : activeItems.length ? "" : "No surfaces selected",
+        activeItems.length ? `${activeItems.length} extra item${activeItems.length > 1 ? "s" : ""}` : "",
+    ].filter(Boolean).join(" + ");
 
     return (
         <div className="ui">
@@ -292,9 +345,28 @@ export default function Create() {
             {/* Acoustics Mode */}
             {mode === "acoustics" && (
                 <section className="panel acoustics">
-                    <div className="panel-head">
-                        <h2 className="section-title">Acoustic treatment</h2>
-                        <p className="muted small">Area in square feet (SFT) · rate in rupees per SFT</p>
+                    <div className="panel-head panel-head-row ac-head">
+                        <div>
+                            <h2 className="section-title">Acoustic treatment</h2>
+                            <p className="muted small">Area in square feet (SFT) · rate in rupees per SFT</p>
+                        </div>
+                        <div className="segmented segmented-sm" role="tablist" aria-label="Acoustics options">
+                            <button
+                                type="button" role="tab" aria-selected={!acAdvanced}
+                                className={!acAdvanced ? "is-active" : ""}
+                                onClick={() => { setAcousticsError(null); setAcAdvanced(false); }}
+                            >
+                                Normal
+                            </button>
+                            <button
+                                type="button" role="tab" aria-selected={acAdvanced}
+                                className={acAdvanced ? "is-active" : ""}
+                                onClick={() => { setAcousticsError(null); setAcAdvanced(true); }}
+                            >
+                                Advanced
+                            </button>
+                            <span className="segmented-thumb" data-pos={acAdvanced ? 1 : 0} aria-hidden="true" />
+                        </div>
                     </div>
 
                     <label className="field ac-customer">
@@ -357,6 +429,122 @@ export default function Create() {
                         );
                     })}
 
+                    {acAdvanced && (
+                        <div className="ac-row ac-notes">
+                            <div className="toggle-text">
+                                <span className="toggle-label">Extra items</span>
+                                <span className="toggle-hint">Anything beyond the three surfaces, like a second type of wall treatment. Each item is its own row on the quotation.</span>
+                            </div>
+                            {customItems.map((it, i) => {
+                                const line = itemLine(it);
+                                return (
+                                    <div key={it.id} className="ac-item">
+                                        <div className="ac-item-head">
+                                            <span className="ac-item-no">Item {i + 1}</span>
+                                            {Number.isFinite(line) && <span className="ac-amount">{inr(line)}</span>}
+                                            <button
+                                                type="button" className="btn btn-ghost btn-sm note-remove"
+                                                aria-label={`Remove item ${i + 1}`}
+                                                onClick={() => { setAcousticsError(null); setCustomItems((prev) => prev.filter((x) => x.id !== it.id)); }}
+                                            >
+                                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                                            </button>
+                                        </div>
+                                        <label className="field">
+                                            <span className="field-label">Treatment</span>
+                                            <span className="field-control">
+                                                <input
+                                                    type="text"
+                                                    value={it.label}
+                                                    placeholder="e.g. Wall Acoustics (Type 2)"
+                                                    autoFocus={!it.label && i === customItems.length - 1}
+                                                    onChange={(e) => changeCustomItem(it.id, "label", e.target.value)}
+                                                />
+                                            </span>
+                                        </label>
+                                        <label className="field">
+                                            <span className="field-label">Specifications</span>
+                                            <span className="field-control field-area">
+                                                <textarea
+                                                    rows={3}
+                                                    value={it.specs}
+                                                    placeholder="e.g. Fabric-finished panels on 19 mm plywood with 1000 GSM Recron"
+                                                    onChange={(e) => changeCustomItem(it.id, "specs", e.target.value)}
+                                                />
+                                            </span>
+                                        </label>
+                                        <div className="ac-item-grid">
+                                            <label className="field">
+                                                <span className="field-label">Area</span>
+                                                <span className="field-control">
+                                                    <input
+                                                        type="number" inputMode="decimal" min="0"
+                                                        placeholder="0"
+                                                        value={it.sft}
+                                                        onChange={(e) => changeCustomItem(it.id, "sft", e.target.value)}
+                                                    />
+                                                    <span className="field-unit">SFT</span>
+                                                </span>
+                                            </label>
+                                            <label className="field">
+                                                <span className="field-label">Rate</span>
+                                                <span className="field-control">
+                                                    <span className="field-unit">₹</span>
+                                                    <input
+                                                        type="number" inputMode="decimal" min="0"
+                                                        placeholder="0"
+                                                        value={it.price}
+                                                        onChange={(e) => changeCustomItem(it.id, "price", e.target.value)}
+                                                    />
+                                                    <span className="field-unit">/ SFT</span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                            <button type="button" className="link-btn note-add" onClick={addCustomItem}>
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+                                Add an item
+                            </button>
+                        </div>
+                    )}
+
+                    {acAdvanced && acousticRows.length > 1 && (
+                        <div className="ac-row ac-notes">
+                            <div className="toggle-text">
+                                <span className="toggle-label">Order on the quotation</span>
+                                <span className="toggle-hint">Use the arrows to keep related rows together, like all the wall treatments.</span>
+                            </div>
+                            <ol className="order-list">
+                                {acousticRows.map((r, i) => (
+                                    <li key={r.key} className="order-item">
+                                        <span className="order-no">{String(i + 1).padStart(2, "0")}</span>
+                                        <span className={`order-name ${r.label ? "" : "is-empty"}`}>
+                                            {r.label || `Item ${customItems.findIndex((it) => `item-${it.id}` === r.key) + 1} (no name yet)`}
+                                        </span>
+                                        <button
+                                            type="button" className="order-btn"
+                                            aria-label={`Move ${r.label || "this row"} up`}
+                                            disabled={i === 0}
+                                            onClick={() => moveRow(i, -1)}
+                                        >
+                                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+                                        </button>
+                                        <button
+                                            type="button" className="order-btn"
+                                            aria-label={`Move ${r.label || "this row"} down`}
+                                            disabled={i === acousticRows.length - 1}
+                                            onClick={() => moveRow(i, 1)}
+                                        >
+                                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    )}
+
                     <div className={`ac-row ${discountOn ? "is-on" : ""}`}>
                         <label className="toggle-row">
                             <input
@@ -408,6 +596,7 @@ export default function Create() {
                         )}
                     </div>
 
+                    {acAdvanced && (<>
                     <div className="ac-row ac-notes">
                         <div className="toggle-text">
                             <span className="toggle-label">Materials used</span>
@@ -501,13 +690,14 @@ export default function Create() {
                             </span>
                         </label>
                     </div>
+                    </>)}
 
                     {acousticsError && <p className="notice notice-error" role="alert">{acousticsError}</p>}
 
                     <div className="ac-total">
                         <div>
                             <span className="muted small">
-                                {acousticsSelected ? `${acousticsSelected} of 3 surfaces` : "No surfaces selected"}
+                                {surfacesSummary}
                             </span>
                             {discountAmount > 0 && (
                                 <div className="muted small ac-before">
@@ -537,12 +727,9 @@ export default function Create() {
                             discountLabel={discountLabel}
                             discountAmount={discountAmount}
                             total={acousticsFinal}
-                            materials={[
-                                ...ACOUSTIC_MATERIALS.filter((_, i) => materialsOn[i]),
-                                ...extraMaterials.map((m) => m.trim()).filter(Boolean),
-                            ]}
-                            notes={notes.map((n) => n.trim()).filter(Boolean)}
-                            showTerms={showTerms}
+                            materials={pdfMaterials}
+                            notes={acAdvanced ? notes.map((n) => n.trim()).filter(Boolean) : []}
+                            showTerms={acAdvanced ? showTerms : true}
                             customerName={acousticsCustomer.trim()}
                         />
                     </div>
