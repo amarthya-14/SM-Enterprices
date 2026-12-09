@@ -360,6 +360,8 @@ export function QuotationPDF({
 
 export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName, materials = ACOUSTIC_MATERIALS, notes = [], showTerms = true }) {
     const half = Math.ceil(materials.length / 2);
+    // Rows priced per piece (recliners, a bed) show a quantity in place of an area.
+    const hasPieces = rows.some((r) => r.qty != null);
     return (
         <div ref={componentRef} style={page}>
             <Letterhead />
@@ -371,9 +373,9 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
                 <thead>
                     <tr>
                         <th style={th}>No</th>
-                        <th style={th}>Treatment</th>
+                        <th style={th}>{hasPieces ? "Item" : "Treatment"}</th>
                         <th style={th}>Specifications</th>
-                        <th style={{ ...th, ...right }}>Area (SFT)</th>
+                        <th style={{ ...th, ...right }}>{hasPieces ? "Qty / Area" : "Area (SFT)"}</th>
                         <th style={{ ...th, ...right }}>Rate (₹)</th>
                         <th style={{ ...th, ...right }}>Amount (₹)</th>
                     </tr>
@@ -385,7 +387,9 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
                         <td style={{ ...atd, color: GOLD, fontWeight: 700 }}>{serial(i + 1)}</td>
                         <td style={{ ...atd, fontWeight: 700 }}>{r.label}</td>
                         <td style={{ ...atd, fontSize: "11.5px", fontWeight: 500, color: BODY, lineHeight: 1.45, whiteSpace: "pre-line" }}>{r.specs}</td>
-                        <td style={{ ...atd, ...right }}>{plain(r.sft)}</td>
+                        <td style={{ ...atd, ...right }}>
+                            {r.qty != null ? `${plain(r.qty)} ${r.qty === 1 ? "No" : "Nos"}` : hasPieces ? `${plain(r.sft)} SFT` : plain(r.sft)}
+                        </td>
                         <td style={{ ...atd, ...right }}>{plain(r.rate)}</td>
                         <td style={{ ...atd, ...right, fontWeight: 700 }}>{rupees(r.amount)}</td>
                     </tr>

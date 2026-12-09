@@ -112,7 +112,8 @@ export default function Create() {
     function addCustomItem() {
         setAcousticsError(null);
         const id = nextItemId.current++;
-        setCustomItems((prev) => [...prev, { id, label: "", specs: "", sft: "", price: "" }]);
+        // kind "area": area × rate per SFT (a second wall treatment); "piece": quantity × price each (recliners, a bed).
+        setCustomItems((prev) => [...prev, { id, kind: "area", label: "", specs: "", sft: "", qty: "1", price: "" }]);
     }
 
     function changeCustomItem(id, field, value) {
@@ -141,7 +142,11 @@ export default function Create() {
         for (const it of activeItems) {
             const n = customItems.indexOf(it) + 1;
             if (!it.label.trim()) return setAcousticsError(`Give item ${n} a name, or remove it.`);
-            if (!(parseFloat(it.sft) > 0) || !(parseFloat(it.price) > 0)) return setAcousticsError(`Enter the area and rate for ${it.label.trim()}.`);
+            if (it.kind === "piece") {
+                if (!(parseFloat(it.qty) > 0) || !(parseFloat(it.price) > 0)) return setAcousticsError(`Enter the quantity and price for ${it.label.trim()}.`);
+            } else if (!(parseFloat(it.sft) > 0) || !(parseFloat(it.price) > 0)) {
+                return setAcousticsError(`Enter the area and rate for ${it.label.trim()}.`);
+            }
         }
         if (discountError) return setAcousticsError(discountError);
 
@@ -166,9 +171,9 @@ export default function Create() {
 
     // Extra items count only in advanced mode; an item left completely empty is ignored.
     const activeItems = acAdvanced
-        ? customItems.filter((it) => it.label.trim() || it.specs.trim() || it.sft !== "" || it.price !== "")
+        ? customItems.filter((it) => it.label.trim() || it.specs.trim() || (it.kind === "area" && it.sft !== "") || it.price !== "")
         : [];
-    const itemLine = (it) => parseFloat(it.sft) * parseFloat(it.price);
+    const itemLine = (it) => parseFloat(it.kind === "piece" ? it.qty : it.sft) * parseFloat(it.price);
     const acousticsTotal = ACOUSTIC_TYPES.reduce((sum, type) => {
         const a = acoustics[type];
         const line = parseFloat(a.sft) * parseFloat(a.price);
@@ -191,9 +196,14 @@ export default function Create() {
         const rate = parseFloat(acoustics[t].price) || 0;
         return { key: t, label: `${titleCase(t)} Acoustics`, specs: ACOUSTIC_SPECS[t], sft, rate, amount: sft * rate };
     }).concat(activeItems.map((it) => {
-        const sft = parseFloat(it.sft) || 0;
         const rate = parseFloat(it.price) || 0;
-        return { key: `item-${it.id}`, label: it.label.trim(), specs: it.specs.trim(), sft, rate, amount: sft * rate };
+        const base = { key: `item-${it.id}`, label: it.label.trim(), specs: it.specs.trim(), rate };
+        if (it.kind === "piece") {
+            const qty = parseFloat(it.qty) || 0;
+            return { ...base, qty, amount: qty * rate };
+        }
+        const sft = parseFloat(it.sft) || 0;
+        return { ...base, sft, amount: sft * rate };
     }));
     // In advanced mode rows follow the order set with the arrows; rows not placed yet keep their usual spot at the end.
     const orderOf = (key) => { const i = rowOrder.indexOf(key); return i < 0 ? Infinity : i; };
@@ -207,7 +217,10 @@ export default function Create() {
         [keys[index], keys[target]] = [keys[target], keys[index]];
         setRowOrder((prev) => [...keys, ...prev.filter((k) => !keys.includes(k))]);
     }
-    const pdfMaterials = acAdvanced
+    // Materials describe the acoustic treatment, so a quotation of only per-piece items (recliners, a bed) leaves them off.
+    const hasTreatment = acousticRows.some((r) => r.qty == null);
+    const pdfMaterials = !hasTreatment ? []
+        : acAdvanced
         ? [...ACOUSTIC_MATERIALS.filter((_, i) => materialsOn[i]), ...extraMaterials.map((m) => m.trim()).filter(Boolean)]
         : ACOUSTIC_MATERIALS;
     const surfacesSummary = [
@@ -433,7 +446,7 @@ export default function Create() {
                         <div className="ac-row ac-notes">
                             <div className="toggle-text">
                                 <span className="toggle-label">Extra items</span>
-                                <span className="toggle-hint">Anything beyond the three surfaces, like a second type of wall treatment. Each item is its own row on the quotation.</span>
+                                <span className="toggle-hint">Anything beyond the three surfaces: a second type of wall treatment priced per SFT, or recliners and a bed priced per piece. Each item is its own row on the quotation.</span>
                             </div>
                             {customItems.map((it, i) => {
                                 const line = itemLine(it);
@@ -441,6 +454,18 @@ export default function Create() {
                                     <div key={it.id} className="ac-item">
                                         <div className="ac-item-head">
                                             <span className="ac-item-no">Item {i + 1}</span>
+                                            <div className="unit-switch unit-switch-text" role="radiogroup" aria-label={`How item ${i + 1} is priced`}>
+                                                {[["area", "Per SFT"], ["piece", "Per piece"]].map(([kind, text]) => (
+                                                    <button
+                                                        key={kind} type="button" role="radio"
+                                                        aria-checked={it.kind === kind}
+                                                        className={it.kind === kind ? "is-active" : ""}
+                                                        onClick={() => changeCustomItem(it.id, "kind", kind)}
+                                                    >
+                                                        {text}
+                                                    </button>
+                                                ))}
+                                            </div>
                                             {Number.isFinite(line) && <span className="ac-amount">{inr(line)}</span>}
                                             <button
                                                 type="button" className="btn btn-ghost btn-sm note-remove"
@@ -451,12 +476,12 @@ export default function Create() {
                                             </button>
                                         </div>
                                         <label className="field">
-                                            <span className="field-label">Treatment</span>
+                                            <span className="field-label">Name</span>
                                             <span className="field-control">
                                                 <input
                                                     type="text"
                                                     value={it.label}
-                                                    placeholder="e.g. Wall Acoustics (Type 2)"
+                                                    placeholder={it.kind === "piece" ? "e.g. Recliners" : "e.g. Wall Acoustics (Type 2)"}
                                                     autoFocus={!it.label && i === customItems.length - 1}
                                                     onChange={(e) => changeCustomItem(it.id, "label", e.target.value)}
                                                 />
@@ -468,11 +493,42 @@ export default function Create() {
                                                 <textarea
                                                     rows={3}
                                                     value={it.specs}
-                                                    placeholder="e.g. Fabric-finished panels on 19 mm plywood with 1000 GSM Recron"
+                                                    placeholder={it.kind === "piece"
+                                                        ? "e.g. Electric recliners with leatherette finish"
+                                                        : "e.g. Fabric-finished panels on 2×1 teakwood frames with 1000 GSM Recron"}
                                                     onChange={(e) => changeCustomItem(it.id, "specs", e.target.value)}
                                                 />
                                             </span>
                                         </label>
+                                        {it.kind === "piece" ? (
+                                        <div className="ac-item-grid">
+                                            <label className="field">
+                                                <span className="field-label">Quantity</span>
+                                                <span className="field-control">
+                                                    <input
+                                                        type="number" inputMode="numeric" min="1" step="1"
+                                                        placeholder="1"
+                                                        value={it.qty}
+                                                        onChange={(e) => changeCustomItem(it.id, "qty", e.target.value)}
+                                                    />
+                                                    <span className="field-unit">Nos</span>
+                                                </span>
+                                            </label>
+                                            <label className="field">
+                                                <span className="field-label">Price</span>
+                                                <span className="field-control">
+                                                    <span className="field-unit">₹</span>
+                                                    <input
+                                                        type="number" inputMode="decimal" min="0"
+                                                        placeholder="0"
+                                                        value={it.price}
+                                                        onChange={(e) => changeCustomItem(it.id, "price", e.target.value)}
+                                                    />
+                                                    <span className="field-unit">each</span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                        ) : (
                                         <div className="ac-item-grid">
                                             <label className="field">
                                                 <span className="field-label">Area</span>
@@ -500,6 +556,7 @@ export default function Create() {
                                                 </span>
                                             </label>
                                         </div>
+                                        )}
                                     </div>
                                 );
                             })}
