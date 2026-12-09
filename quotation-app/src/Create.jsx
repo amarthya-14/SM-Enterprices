@@ -49,6 +49,9 @@ export default function Create() {
     const [discountOn, setDiscountOn] = useState(false);
     const [discountKind, setDiscountKind] = useState("percent");
     const [discountInput, setDiscountInput] = useState("");
+    // Extra notes printed under "Electrical work is not included" (which is always printed).
+    const [notes, setNotes] = useState([]);
+    const [showTerms, setShowTerms] = useState(true);
 
     function setMode(next) {
         lastView.mode = next;
@@ -402,6 +405,53 @@ export default function Create() {
                         )}
                     </div>
 
+                    <div className="ac-row ac-notes">
+                        <div className="toggle-text">
+                            <span className="toggle-label">Notes</span>
+                            <span className="toggle-hint">“Electrical work is not included” is always printed. Add any other notes here.</span>
+                        </div>
+                        {notes.map((note, i) => (
+                            <div key={i} className="note-line">
+                                <span className="field-control">
+                                    <input
+                                        type="text"
+                                        value={note}
+                                        aria-label={`Note ${i + 1}`}
+                                        placeholder="e.g. Acoustics not included for the bar counter"
+                                        autoFocus={i === notes.length - 1 && !note}
+                                        onChange={(e) => setNotes((prev) => prev.map((n, j) => (j === i ? e.target.value : n)))}
+                                    />
+                                </span>
+                                <button
+                                    type="button" className="btn btn-ghost btn-sm note-remove"
+                                    aria-label={`Remove note ${i + 1}`}
+                                    onClick={() => setNotes((prev) => prev.filter((_, j) => j !== i))}
+                                >
+                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                                </button>
+                            </div>
+                        ))}
+                        <button type="button" className="link-btn note-add" onClick={() => setNotes((prev) => [...prev, ""])}>
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+                            Add a note
+                        </button>
+                    </div>
+
+                    <div className="ac-row">
+                        <label className="toggle-row">
+                            <input
+                                type="checkbox"
+                                className="switch"
+                                checked={showTerms}
+                                onChange={(e) => setShowTerms(e.target.checked)}
+                            />
+                            <span className="toggle-text">
+                                <span className="toggle-label">Terms &amp; conditions</span>
+                                <span className="toggle-hint">{showTerms ? "Printed on the quotation" : "Left off the quotation"}</span>
+                            </span>
+                        </label>
+                    </div>
+
                     {acousticsError && <p className="notice notice-error" role="alert">{acousticsError}</p>}
 
                     <div className="ac-total">
@@ -437,6 +487,8 @@ export default function Create() {
                             discountLabel={discountLabel}
                             discountAmount={discountAmount}
                             total={acousticsFinal}
+                            notes={notes.map((n) => n.trim()).filter(Boolean)}
+                            showTerms={showTerms}
                             customerName={acousticsCustomer.trim()}
                         />
                     </div>

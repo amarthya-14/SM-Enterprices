@@ -572,6 +572,15 @@ body {
 .ac-before { margin-top: 4px; }
 .ac-before s { color: var(--faint); }
 
+.ac-notes { padding: 16px 0 14px; }
+.ac-notes .toggle-text { margin-bottom: 10px; }
+.note-line { display: flex; gap: 8px; margin-bottom: 8px; animation: rise 0.35s var(--ease) both; }
+.note-line .field-control { flex: 1; min-width: 0; }
+.note-remove { width: 46px; height: 46px; padding: 0; flex: none; }
+.note-remove svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.note-add { margin-top: 2px; }
+.note-add svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
 .form-stack { display: grid; gap: 16px; }
 
 .field { display: grid; gap: 7px; }

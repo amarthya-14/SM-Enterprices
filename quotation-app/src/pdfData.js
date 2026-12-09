@@ -59,7 +59,7 @@ export function quoteMeta() {
 }
 
 export const ACOUSTIC_MATERIALS = [
-    "19 mm plywood (Oswin, green ply, Sharon etc., as per customer requirement)",
+    "19 mm plywood (Sainik, Oswin, green ply, Sharon etc., as per customer requirement)",
     "12 mm plywood",
     "8 mm plywood",
     "8 mm HDHMR boards",

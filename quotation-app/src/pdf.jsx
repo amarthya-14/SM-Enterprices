@@ -134,7 +134,7 @@ const td = {
     fontSize: "13px",
     verticalAlign: "top",
 };
-const atd = { ...td, padding: "8px 8px" }; // acoustics rows, a little tighter so the page fits on one sheet
+const atd = { ...td, padding: "6px 8px" }; // acoustics rows, a little tighter so the page fits on one sheet
 const right = { textAlign: "right", whiteSpace: "nowrap" };
 const center = { textAlign: "center" };
 const serial = (n) => String(n).padStart(2, "0");
@@ -287,24 +287,30 @@ function FinalAmount({ amount, marginTop = "16px" }) {
 }
 
 // `compact` tightens the spacing so the acoustics quotation fits on one A4 page.
-function Closing({ children, compact }) {
+function Closing({ children, compact, showTerms = true }) {
     return (
-        <div className="avoid-break" style={{ marginTop: compact ? "12px" : "18px" }}>
-            {children}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "30px" }}>
-                <div style={{ fontSize: "11px", color: BODY, fontWeight: 500, lineHeight: 1.6 }}>
-                    <div style={{ ...smallCaps, marginBottom: "4px" }}>Terms &amp; Conditions</div>
-                    {TERMS.map((t, i) => <div key={i}>{i + 1}.&nbsp; {t}</div>)}
-                </div>
+        // Two blocks, each kept whole: if a long quotation runs over, the notes stay on page 1
+        // and only the terms and signature move to page 2.
+        <div style={{ marginTop: compact ? "8px" : "18px" }}>
+            {children && <div className="avoid-break">{children}</div>}
+            <div className="avoid-break">
+            <div style={{ display: "flex", justifyContent: showTerms ? "space-between" : "flex-end", alignItems: "flex-end", gap: "30px" }}>
+                {showTerms && (
+                    <div style={{ fontSize: "11px", color: BODY, fontWeight: 500, lineHeight: 1.6 }}>
+                        <div style={{ ...smallCaps, marginBottom: "4px" }}>Terms &amp; Conditions</div>
+                        {TERMS.map((t, i) => <div key={i}>{i + 1}.&nbsp; {t}</div>)}
+                    </div>
+                )}
                 <div style={{ textAlign: "center", minWidth: "200px" }}>
                     <div style={{ fontFamily: ROMAN, fontSize: "12px", fontWeight: 700, letterSpacing: "1.5px", color: INK }}>For SM ENTERPRISES</div>
-                    <div style={{ height: compact ? "36px" : "46px" }} />
+                    <div style={{ height: compact ? "30px" : "46px" }} />
                     <div style={{ borderTop: `1px solid ${GOLD_LINE}`, paddingTop: "4px", fontSize: "11px", color: SOFT }}>Authorised Signatory</div>
                 </div>
             </div>
             <DoubleRule margin={compact ? "12px 0 0" : "16px 0 0"} gap={2} />
             <div style={{ textAlign: "center", marginTop: compact ? "7px" : "9px", fontSize: "12.5px", fontStyle: "italic", fontWeight: 500, color: INK }}>
                 Thank you for your business! We look forward to serving you again.
+            </div>
             </div>
         </div>
     );
@@ -352,7 +358,7 @@ export function QuotationPDF({
 
 // ---------- acoustics quotation ----------
 
-export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName }) {
+export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName, notes = [], showTerms = true }) {
     const half = Math.ceil(ACOUSTIC_MATERIALS.length / 2);
     return (
         <div ref={componentRef} style={page}>
@@ -395,7 +401,7 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
 
             <FinalAmount amount={total} marginTop={discountAmount > 0 ? "6px" : "12px"} />
 
-            <Closing compact>
+            <Closing compact showTerms={showTerms}>
                 <div style={{ marginBottom: "12px", padding: "9px 16px", borderTop: `1px solid ${GOLD_LINE}`, borderBottom: `1px solid ${GOLD_LINE}`, fontSize: "11.5px", color: BODY, fontWeight: 500 }}>
                     <div style={{ fontFamily: ROMAN, fontSize: "11.5px", fontWeight: 700, letterSpacing: "2px", color: GOLD, marginBottom: "5px" }}>MATERIALS USED</div>
                     <div style={{ display: "flex", gap: "24px", lineHeight: 1.4 }}>
@@ -411,6 +417,9 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
                         ))}
                     </div>
                     <div style={{ marginTop: "6px", fontWeight: 700, color: INK }}>Note: Electrical work is not included.</div>
+                    {notes.map((n, i) => (
+                        <div key={i} style={{ marginTop: "2px", fontWeight: 700, color: INK }}>{/^note\b/i.test(n) ? n : `Note: ${n}`}</div>
+                    ))}
                     <div style={{ marginTop: "2px", fontStyle: "italic", color: SOFT }}>
                         The above materials ensure maximum acoustic performance and a premium finish.
                     </div>
