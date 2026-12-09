@@ -358,8 +358,8 @@ export function QuotationPDF({
 
 // ---------- acoustics quotation ----------
 
-export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName, notes = [], showTerms = true }) {
-    const half = Math.ceil(ACOUSTIC_MATERIALS.length / 2);
+export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName, materials = ACOUSTIC_MATERIALS, notes = [], showTerms = true }) {
+    const half = Math.ceil(materials.length / 2);
     return (
         <div ref={componentRef} style={page}>
             <Letterhead />
@@ -403,12 +403,13 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
 
             <Closing compact showTerms={showTerms}>
                 <div style={{ marginBottom: "12px", padding: "9px 16px", borderTop: `1px solid ${GOLD_LINE}`, borderBottom: `1px solid ${GOLD_LINE}`, fontSize: "11.5px", color: BODY, fontWeight: 500 }}>
+                    {materials.length > 0 && <>
                     <div style={{ fontFamily: ROMAN, fontSize: "11.5px", fontWeight: 700, letterSpacing: "2px", color: GOLD, marginBottom: "5px" }}>MATERIALS USED</div>
                     <div style={{ display: "flex", gap: "24px", lineHeight: 1.4 }}>
-                        {[ACOUSTIC_MATERIALS.slice(0, half), ACOUSTIC_MATERIALS.slice(half)].map((col, c) => (
+                        {[materials.slice(0, half), materials.slice(half)].map((col, c) => (
                             <div key={c} style={{ flex: 1 }}>
-                                {col.map((m) => (
-                                    <div key={m} style={{ marginBottom: "2px", display: "flex", gap: "8px" }}>
+                                {col.map((m, i) => (
+                                    <div key={i} style={{ marginBottom: "2px", display: "flex", gap: "8px" }}>
                                         <span style={{ display: "inline-block", width: "5px", height: "5px", background: GOLD, transform: "rotate(45deg)", marginTop: "5px", flex: "none" }} />
                                         <span>{m}</span>
                                     </div>
@@ -416,13 +417,16 @@ export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel
                             </div>
                         ))}
                     </div>
-                    <div style={{ marginTop: "6px", fontWeight: 700, color: INK }}>Note: Electrical work is not included.</div>
+                    </>}
+                    <div style={{ marginTop: materials.length > 0 ? "6px" : 0, fontWeight: 700, color: INK }}>Note: Electrical work is not included.</div>
                     {notes.map((n, i) => (
                         <div key={i} style={{ marginTop: "2px", fontWeight: 700, color: INK }}>{/^note\b/i.test(n) ? n : `Note: ${n}`}</div>
                     ))}
-                    <div style={{ marginTop: "2px", fontStyle: "italic", color: SOFT }}>
-                        The above materials ensure maximum acoustic performance and a premium finish.
-                    </div>
+                    {materials.length > 0 && (
+                        <div style={{ marginTop: "2px", fontStyle: "italic", color: SOFT }}>
+                            The above materials ensure maximum acoustic performance and a premium finish.
+                        </div>
+                    )}
                 </div>
             </Closing>
         </div>

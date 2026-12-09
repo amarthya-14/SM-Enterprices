@@ -5,7 +5,7 @@ import html2pdf from "html2pdf.js";
 import { CartContext } from "./CartContext";
 import { apiGet } from "./api";
 import { AcousticsPDF } from "./pdf";
-import { quoteMeta, savePdf } from "./pdfData";
+import { ACOUSTIC_MATERIALS, quoteMeta, savePdf } from "./pdfData";
 import { inr, titleCase } from "./format";
 
 const products = [
@@ -51,6 +51,9 @@ export default function Create() {
     const [discountInput, setDiscountInput] = useState("");
     // Extra notes printed under "Electrical work is not included" (which is always printed).
     const [notes, setNotes] = useState([]);
+    // Materials used: the standard list (all ticked to start) plus any items added here.
+    const [materialsOn, setMaterialsOn] = useState(() => ACOUSTIC_MATERIALS.map(() => true));
+    const [extraMaterials, setExtraMaterials] = useState([]);
     const [showTerms, setShowTerms] = useState(true);
 
     function setMode(next) {
@@ -407,6 +410,53 @@ export default function Create() {
 
                     <div className="ac-row ac-notes">
                         <div className="toggle-text">
+                            <span className="toggle-label">Materials used</span>
+                            <span className="toggle-hint">
+                                {materialsOn.filter(Boolean).length} of {ACOUSTIC_MATERIALS.length} standard items ticked. Untick any that aren’t used, or add your own.
+                            </span>
+                        </div>
+                        <div className="mat-list">
+                            {ACOUSTIC_MATERIALS.map((m, i) => (
+                                <label key={m} className="mat-item">
+                                    <input
+                                        type="checkbox"
+                                        className="tick"
+                                        checked={materialsOn[i]}
+                                        onChange={(e) => setMaterialsOn((prev) => prev.map((on, j) => (j === i ? e.target.checked : on)))}
+                                    />
+                                    <span>{m}</span>
+                                </label>
+                            ))}
+                        </div>
+                        {extraMaterials.map((item, i) => (
+                            <div key={i} className="note-line">
+                                <span className="field-control">
+                                    <input
+                                        type="text"
+                                        value={item}
+                                        aria-label={`Added material ${i + 1}`}
+                                        placeholder="e.g. 25 mm acoustic panels"
+                                        autoFocus={i === extraMaterials.length - 1 && !item}
+                                        onChange={(e) => setExtraMaterials((prev) => prev.map((n, j) => (j === i ? e.target.value : n)))}
+                                    />
+                                </span>
+                                <button
+                                    type="button" className="btn btn-ghost btn-sm note-remove"
+                                    aria-label={`Remove added material ${i + 1}`}
+                                    onClick={() => setExtraMaterials((prev) => prev.filter((_, j) => j !== i))}
+                                >
+                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                                </button>
+                            </div>
+                        ))}
+                        <button type="button" className="link-btn note-add" onClick={() => setExtraMaterials((prev) => [...prev, ""])}>
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+                            Add a material
+                        </button>
+                    </div>
+
+                    <div className="ac-row ac-notes">
+                        <div className="toggle-text">
                             <span className="toggle-label">Notes</span>
                             <span className="toggle-hint">“Electrical work is not included” is always printed. Add any other notes here.</span>
                         </div>
@@ -487,6 +537,10 @@ export default function Create() {
                             discountLabel={discountLabel}
                             discountAmount={discountAmount}
                             total={acousticsFinal}
+                            materials={[
+                                ...ACOUSTIC_MATERIALS.filter((_, i) => materialsOn[i]),
+                                ...extraMaterials.map((m) => m.trim()).filter(Boolean),
+                            ]}
                             notes={notes.map((n) => n.trim()).filter(Boolean)}
                             showTerms={showTerms}
                             customerName={acousticsCustomer.trim()}
