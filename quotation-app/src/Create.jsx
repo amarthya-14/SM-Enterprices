@@ -45,6 +45,10 @@ export default function Create() {
         ceiling: { checked: false, sft: "", price: "" },
         flooring: { checked: false, sft: "", price: "" },
     });
+    // Optional discount: a percentage of the total, or a fixed rupee amount.
+    const [discountOn, setDiscountOn] = useState(false);
+    const [discountKind, setDiscountKind] = useState("percent");
+    const [discountInput, setDiscountInput] = useState("");
 
     function setMode(next) {
         lastView.mode = next;
@@ -108,6 +112,7 @@ export default function Create() {
         if (selected.length === 0) return setAcousticsError("Select at least one surface to quote.");
         const incomplete = selected.find(([, data]) => !(parseFloat(data.sft) > 0) || !(parseFloat(data.price) > 0));
         if (incomplete) return setAcousticsError(`Enter the area and rate for ${titleCase(incomplete[0])} Acoustics.`);
+        if (discountError) return setAcousticsError(discountError);
 
         setAcousticsBusy(true);
         const fresh = quoteMeta(); // today's date and a fresh reference number
@@ -133,6 +138,17 @@ export default function Create() {
         const line = parseFloat(a.sft) * parseFloat(a.price);
         return a.checked && Number.isFinite(line) ? sum + line : sum;
     }, 0);
+    const discountValue = parseFloat(discountInput);
+    const discountEntered = discountOn && Number.isFinite(discountValue) && discountValue > 0;
+    const discountError = !discountEntered ? null
+        : discountKind === "percent" && discountValue > 100 ? "The discount can’t be more than 100%."
+        : discountKind === "amount" && discountValue > acousticsTotal ? "The discount can’t be more than the total."
+        : null;
+    const discountAmount = !discountEntered || discountError ? 0
+        : discountKind === "percent" ? (acousticsTotal * discountValue) / 100
+        : discountValue;
+    const discountLabel = discountKind === "percent" ? `Discount (${discountValue}%)` : "Discount";
+    const acousticsFinal = acousticsTotal - discountAmount;
     const acousticsSelected = ACOUSTIC_TYPES.filter((t) => acoustics[t].checked).length;
     const acousticRows = ACOUSTIC_TYPES.filter((t) => acoustics[t].checked).map((t) => {
         const sft = parseFloat(acoustics[t].sft) || 0;
@@ -335,6 +351,57 @@ export default function Create() {
                         );
                     })}
 
+                    <div className={`ac-row ${discountOn ? "is-on" : ""}`}>
+                        <label className="toggle-row">
+                            <input
+                                type="checkbox"
+                                className="switch"
+                                checked={discountOn}
+                                onChange={(e) => { setAcousticsError(null); setDiscountOn(e.target.checked); }}
+                            />
+                            <span className="toggle-text">
+                                <span className="toggle-label">Discount</span>
+                                <span className="toggle-hint">A percentage or a fixed amount</span>
+                            </span>
+                            {discountOn && <span className="ac-amount">{discountAmount > 0 ? `−${inr(discountAmount)}` : "—"}</span>}
+                        </label>
+                        {discountOn && (
+                            <div className="ac-fields ac-fields-single">
+                                <div className="field">
+                                    <span className="field-label" id="ac-discount-label">Discount</span>
+                                    <div className="discount-entry">
+                                        <span className="field-control">
+                                            {discountKind === "amount" && <span className="field-unit">₹</span>}
+                                            <input
+                                                type="number" inputMode="decimal" min="0"
+                                                max={discountKind === "percent" ? 100 : undefined}
+                                                placeholder="0"
+                                                aria-labelledby="ac-discount-label"
+                                                value={discountInput}
+                                                onChange={(e) => { setAcousticsError(null); setDiscountInput(e.target.value); }}
+                                            />
+                                            {discountKind === "percent" && <span className="field-unit">%</span>}
+                                        </span>
+                                        <div className="unit-switch" role="radiogroup" aria-label="Discount type">
+                                            {[["percent", "%"], ["amount", "₹"]].map(([kind, sign]) => (
+                                                <button
+                                                    key={kind} type="button" role="radio"
+                                                    aria-checked={discountKind === kind}
+                                                    aria-label={kind === "percent" ? "Percentage" : "Amount in rupees"}
+                                                    className={discountKind === kind ? "is-active" : ""}
+                                                    onClick={() => { setAcousticsError(null); setDiscountKind(kind); }}
+                                                >
+                                                    {sign}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {discountError && <span className="field-error">{discountError}</span>}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                     {acousticsError && <p className="notice notice-error" role="alert">{acousticsError}</p>}
 
                     <div className="ac-total">
@@ -342,7 +409,12 @@ export default function Create() {
                             <span className="muted small">
                                 {acousticsSelected ? `${acousticsSelected} of 3 surfaces` : "No surfaces selected"}
                             </span>
-                            <div className="grand">{inr(acousticsTotal)}</div>
+                            {discountAmount > 0 && (
+                                <div className="muted small ac-before">
+                                    <s>{inr(acousticsTotal)}</s> · {discountLabel} −{inr(discountAmount)}
+                                </div>
+                            )}
+                            <div className="grand">{inr(acousticsFinal)}</div>
                         </div>
                         <button type="button" onClick={downloadAcousticsPDF} className="btn btn-gold" disabled={acousticsBusy}>
                             {acousticsBusy ? (
@@ -361,7 +433,10 @@ export default function Create() {
                             componentRef={acousticsRef}
                             meta={acousticsMeta}
                             rows={acousticRows}
-                            total={acousticsTotal}
+                            subtotal={acousticsTotal}
+                            discountLabel={discountLabel}
+                            discountAmount={discountAmount}
+                            total={acousticsFinal}
                             customerName={acousticsCustomer.trim()}
                         />
                     </div>

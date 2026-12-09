@@ -248,15 +248,17 @@ function HeadRow() {
 
 // ---------- totals, final amount, closing ----------
 
-function Totals({ rows }) {
+// `compact` is for the acoustics quotation, which has to stay on one A4 page.
+function Totals({ rows, compact }) {
+    const pad = compact ? "3px 8px" : "6px 8px";
     return (
-        <div className="avoid-break" style={{ display: "flex", justifyContent: "flex-end", marginTop: "10px" }}>
-            <table style={{ borderCollapse: "collapse", width: "48%", fontSize: "13px" }}>
+        <div className="avoid-break" style={{ display: "flex", justifyContent: "flex-end", marginTop: compact ? "4px" : "10px" }}>
+            <table style={{ borderCollapse: "collapse", width: "48%", fontSize: compact ? "12.5px" : "13px" }}>
                 <tbody>
                     {rows.map(({ label, value, strong }) => (
                         <tr key={label}>
-                            <td style={{ padding: "6px 8px", color: strong ? INK : BODY, fontWeight: strong ? 700 : 500, borderTop: strong ? `1.5px solid ${GOLD_LINE}` : "none", borderBottom: strong ? "none" : `1px solid ${HAIR}` }}>{label}</td>
-                            <td style={{ padding: "6px 8px", ...right, color: INK, fontWeight: 700, borderTop: strong ? `1.5px solid ${GOLD_LINE}` : "none", borderBottom: strong ? "none" : `1px solid ${HAIR}` }}>{value}</td>
+                            <td style={{ padding: pad, color: strong ? INK : BODY, fontWeight: strong ? 700 : 500, borderTop: strong ? `1.5px solid ${GOLD_LINE}` : "none", borderBottom: strong ? "none" : `1px solid ${HAIR}` }}>{label}</td>
+                            <td style={{ padding: pad, ...right, color: INK, fontWeight: 700, borderTop: strong ? `1.5px solid ${GOLD_LINE}` : "none", borderBottom: strong ? "none" : `1px solid ${HAIR}` }}>{value}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -350,7 +352,7 @@ export function QuotationPDF({
 
 // ---------- acoustics quotation ----------
 
-export function AcousticsPDF({ componentRef, meta, rows, total, customerName }) {
+export function AcousticsPDF({ componentRef, meta, rows, subtotal, discountLabel, discountAmount = 0, total, customerName }) {
     const half = Math.ceil(ACOUSTIC_MATERIALS.length / 2);
     return (
         <div ref={componentRef} style={page}>
@@ -384,7 +386,14 @@ export function AcousticsPDF({ componentRef, meta, rows, total, customerName }) 
                 </Block>
             ))}
 
-            <FinalAmount amount={total} marginTop="12px" />
+            {discountAmount > 0 && (
+                <Totals compact rows={[
+                    { label: "Subtotal", value: `₹ ${rupees(subtotal)}` },
+                    { label: discountLabel, value: `− ₹ ${rupees(discountAmount)}` },
+                ]} />
+            )}
+
+            <FinalAmount amount={total} marginTop={discountAmount > 0 ? "6px" : "12px"} />
 
             <Closing compact>
                 <div style={{ marginBottom: "12px", padding: "9px 16px", borderTop: `1px solid ${GOLD_LINE}`, borderBottom: `1px solid ${GOLD_LINE}`, fontSize: "11.5px", color: BODY, fontWeight: 500 }}>

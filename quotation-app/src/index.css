@@ -545,6 +545,33 @@ body {
 }
 .ac-fields-single { grid-template-columns: minmax(0, 260px); }
 
+.discount-entry { display: flex; gap: 8px; width: 300px; max-width: 100%; }
+.discount-entry .field-control { flex: 1; min-width: 0; }
+.unit-switch {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.unit-switch button {
+  width: 40px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 3px);
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.unit-switch button.is-active { background: var(--gold); color: var(--gold-ink); }
+.unit-switch button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.field-error { font-size: 12.5px; color: var(--danger, #e5826f); }
+.ac-before { margin-top: 4px; }
+.ac-before s { color: var(--faint); }
+
 .form-stack { display: grid; gap: 16px; }
 
 .field { display: grid; gap: 7px; }
